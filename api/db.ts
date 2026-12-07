@@ -8,30 +8,34 @@ import { DatabaseSync } from 'node:sqlite';
 import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from './defaultData.js';
 import type { CategoryName, ItemKelompok, ItemPpn, ItemStatus, RabItem, RabState } from './types.js';
 
-function resolveDbPath(): string {
+// Vercel serverless filesystem is read-only except /tmp, and even /tmp
+// has proven unreliable for node:sqlite in this deployment
+// (SQLITE_CANTOPEN on every cold start). So try candidates in order and
+// fall back to an in-memory DB seeded from DEFAULT_DATA — the dashboard
+// then always shows the 24 baseline items. Edits live only as long as
+// the function instance stays warm (same limitation as /tmp); durable
+// storage needs a persistent database, which is out of scope here.
+let DB_PATH = ':memory:';
+
+function openDb(): DatabaseSync {
+  const candidates: string[] = [];
   const configured = process.env.SQLITE_PATH?.trim();
-  if (configured) {
-    return path.resolve(configured);
+  if (configured) candidates.push(path.resolve(configured));
+  candidates.push('/tmp/rab.db');
+  candidates.push(path.resolve(process.cwd(), 'data', 'rab.db'));
+  for (const candidate of candidates) {
+    try {
+      fs.mkdirSync(path.dirname(candidate), { recursive: true });
+      DB_PATH = candidate;
+      return new DatabaseSync(candidate);
+    } catch {
+      // try the next candidate
+    }
   }
-  // Vercel serverless: process.env.VERCEL is not reliably set at runtime,
-  // so also check VERCEL_ENV / Lambda markers and the /vercel cwd.
-  // Without this the code falls back to data/rab.db under read-only
-  // /vercel/path0 and DatabaseSync fails with SQLITE_CANTOPEN.
-  if (
-    process.env.VERCEL ||
-    process.env.VERCEL_ENV ||
-    process.env.AWS_LAMBDA_FUNCTION_NAME ||
-    process.cwd().startsWith('/vercel/')
-  ) {
-    return '/tmp/rab.db';
-  }
-  return path.resolve(process.cwd(), 'data', 'rab.db');
+  return new DatabaseSync(':memory:');
 }
 
-const DB_PATH = resolveDbPath();
-fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-
-const db = new DatabaseSync(DB_PATH);
+const db = openDb();
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 
