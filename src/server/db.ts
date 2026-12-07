@@ -10,7 +10,16 @@ function resolveDbPath(): string {
   if (configured) {
     return path.resolve(configured);
   }
-  if (process.env.VERCEL) {
+  // Vercel serverless: process.env.VERCEL is not reliably set at runtime,
+  // so also check VERCEL_ENV / Lambda markers and the /vercel cwd.
+  // Without this the code falls back to data/rab.db under read-only
+  // /vercel/path0 and DatabaseSync fails with SQLITE_CANTOPEN.
+  if (
+    process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.cwd().startsWith('/vercel/')
+  ) {
     return '/tmp/rab.db';
   }
   return path.resolve(process.cwd(), 'data', 'rab.db');
