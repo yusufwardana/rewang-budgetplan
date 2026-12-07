@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAB RewangOS 2027 — Dashboard Anggaran</title>
+<style>
+:root{--blue:#003181;--blue2:#0b4db1;--orange:#fe7e13;--ink:#16233a;--muted:#5b6b82;--line:#dfe6ef;--bg:#f4f6f9;--card:#fff;--green:#0e7a4d;--red:#b3261e;--radius:12px}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+a{color:var(--blue2)}
+header{background:var(--blue);color:#fff;padding:28px 20px 22px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header h1{margin:0 0 4px;font-size:26px;letter-spacing:.2px}
+header p{margin:2px 0;color:#cdd9ec}
+.badge{display:inline-block;background:var(--orange);color:#fff;font-weight:700;font-size:12px;letter-spacing:.06em;padding:4px 10px;border-radius:999px;margin-top:10px}
+.note{font-size:13px;color:#cdd9ec;margin-top:8px;max-width:760px}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card h3{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.card .val{font-size:22px;font-weight:800}
+.card .sub{font-size:13px;color:var(--muted)}
+.card.total{background:var(--blue);color:#fff;border-color:var(--blue)}
+.card.total h3,.card.total .sub{color:#cdd9ec}
+.card.total .val{font-size:28px}
+.grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;margin-bottom:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:17px}
+h2 small{color:var(--muted);font-weight:400}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #c6d0dd;border-radius:8px;width:100%;background:#fff;color:var(--ink)}
+input[type=number]{text-align:right}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;padding:8px 14px;font-weight:600}
+button.ghost{background:#fff;color:var(--blue)}
+button.danger{background:#fff;color:var(--red);border-color:var(--red)}
+button.small{padding:4px 10px;font-size:13px}
+.bar-row{margin-bottom:12px}
+.bar-row .lbl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.bar{height:12px;background:#e8edf3;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue2);border-radius:999px}
+.bar-row:nth-child(3) .bar i{background:#0e7a4d}.bar-row:nth-child(4) .bar i{background:var(--orange)}
+.bar-row:nth-child(5) .bar i{background:#7a5af8}.bar-row:nth-child(6) .bar i{background:#8a97a8}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.toolbar>div{flex:1;min-width:160px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:860px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;text-align:left}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+td.num, th.num{text-align:right;white-space:nowrap}
+td input{width:110px;padding:5px 7px}
+td input.vol{width:64px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.pill.on{background:#e2f3e9;color:var(--green)}
+.pill.off{background:#fdecea;color:var(--red)}
+details{margin-top:4px;font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--blue2)}
+.muted{color:var(--muted);font-size:13px}
+.row-flex{display:flex;gap:10px;flex-wrap:wrap}
+.row-flex>div{flex:1;min-width:140px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.saved{font-size:13px;color:var(--green);font-weight:600}
+ul{margin:6px 0;padding-left:20px}
+li{margin-bottom:6px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 32px}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}header h1{font-size:22px}.card.total .val{font-size:24px}}
+@media(max-width:480px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>RAB RewangOS 2027</h1>
+<p>Periode Januari–Desember 2027 &middot; Dashboard Anggaran</p>
+<span class="badge">STATUS DRAF — BELUM DISETUJUI FOUNDER</span>
+<p class="note">Item inti Aktif hanya sebagai baseline perhitungan, bukan persetujuan belanja. Angka perencanaan — minta penawaran aktual sebelum komitmen pembelian atau kontrak.</p>
+</div></header>
+<main>
+<div class="cards">
+<div class="card"><h3>Subtotal inti aktif</h3><div class="val" id="c-subtotal">—</div><div class="sub" id="c-count">—</div></div>
+<div class="card"><h3>PPN</h3><div class="val" id="c-ppn">—</div><div class="sub">Hanya item bertanda PPN “Ya”</div></div>
+<div class="card"><h3>Contingency / cadangan</h3><div class="val" id="c-cont">—</div><div class="sub" id="c-cont-note">—</div></div>
+<div class="card total"><h3>Total RAB Inti</h3><div class="val" id="c-total">—</div><div class="sub">Subtotal + PPN + contingency</div></div>
+<div class="card"><h3>Total opsional aktif</h3><div class="val" id="c-opt">—</div><div class="sub">Sebelum PPN — di luar Total RAB Inti</div></div>
+<div class="card"><h3>Total inti + opsional aktif</h3><div class="val" id="c-grand">—</div><div class="sub">Termasuk PPN opsional bila ada</div></div>
+</div>
+
+<section><h2>Komposisi anggaran berdasarkan kategori <small>— porsi dari subtotal inti</small></h2><div id="bars"></div></section>
+
+<div class="grid2">
+<section><h2>Hosting — item A2</h2>
+<label for="hosting">Provider hosting</label>
+<select id="hosting"></select>
+<div class="muted" id="hosting-info" style="margin:8px 0"></div>
+<label for="hosting-override">Override harga hosting (Rp/bln) — kosongkan untuk memakai harga provider</label>
+<input type="number" id="hosting-override" min="0" step="1" placeholder="cth. 359000">
+<p class="muted">Memilih provider mengubah Harga Satuan A2. Harga di atas hanya biaya hosting dasar; setup server, security, backup, SSL, monitoring, serta pajak/add-on belum tentu termasuk. Database, autentikasi, dan storage RewangOS tetap menggunakan Supabase kecuali arsitektur diubah.</p>
+</section>
+<section><h2>Pengaturan</h2>
+<div class="row-flex">
+<div><label for="set-ppn">PPN (%)</label><input type="number" id="set-ppn" min="0" max="100" step="0.1"></div>
+<div><label for="set-cont">Contingency (%)</label><input type="number" id="set-cont" min="0" max="100" step="0.1"></div>
+<div><label for="set-kurs">Kurs USD/IDR (Rp)</label><input type="number" id="set-kurs" min="0" step="1"></div>
+</div>
+<p class="muted">Mengubah kurs <strong>tidak</strong> mengubah otomatis harga satuan yang sudah dikonversi ke Rupiah — perbarui harga satuan secara manual bila kurs berubah. PPN hanya dihitung pada item bertanda “Ya”. Contingency = % × (subtotal inti + PPN inti); item opsional tidak ikut contingency.</p>
+<p><span class="saved" id="saved-msg"></span></p>
+</section>
+</div>
+
+<section><h2>Item RAB <small>— klik Status untuk aktif/nonaktif, edit Volume &amp; Harga Satuan langsung di tabel</small></h2>
+<div class="toolbar">
+<div><label for="f-search">Cari</label><input type="search" id="f-search" placeholder="Kode, nama item, keterangan…"></div>
+<div><label for="f-cat">Kategori</label><select id="f-cat"><option value="">Semua kategori</option></select></div>
+<div><label for="f-kel">Kelompok</label><select id="f-kel"><option value="">Inti + Opsional</option><option value="Inti">Inti</option><option value="Opsional">Opsional</option></select></div>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th>Status</th><th>Kode</th><th>Item</th><th>Kategori</th><th class="num">Volume</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Jumlah Aktif (Rp)</th><th>PPN</th><th></th></tr></thead>
+<tbody id="tbody"></tbody>
+<tfoot><tr><td colspan="7" style="text-align:right;font-weight:700">Total baris tampil (aktif)</td><td class="num" id="t-foot" style="font-weight:700">—</td><td colspan="2"></td></tr></tfoot>
+</table></div>
+<p class="muted" id="t-empty"></p>
+<h3 style="margin-top:18px">Tambah item</h3>
+<div class="toolbar">
+<div><label for="n-kode">Kode</label><input id="n-kode" placeholder="cth. F1"></div>
+<div style="flex:2"><label for="n-item">Nama item</label><input id="n-item" placeholder="Nama item"></div>
+<div><label for="n-cat">Kategori</label><select id="n-cat"></select></div>
+<div><label for="n-kel">Kelompok</label><select id="n-kel"><option>Inti</option><option>Opsional</option></select></div>
+<div><label for="n-vol">Volume</label><input type="number" id="n-vol" value="1" min="0" step="any"></div>
+<div><label for="n-sat">Satuan</label><input id="n-sat" value="paket"></div>
+<div><label for="n-harga">Harga Satuan (Rp)</label><input type="number" id="n-harga" min="0" step="any" placeholder="0"></div>
+<div><label for="n-ppn">PPN</label><select id="n-ppn"><option>Tidak</option><option>Ya</option></select></div>
+<div><label>&nbsp;</label><button id="btn-add">Tambah item</button></div>
+</div>
+<div class="actions">
+<button id="btn-csv">Export CSV</button>
+<button id="btn-json" class="ghost">Export JSON</button>
+<button id="btn-reset" class="ghost">Reset ke data Excel</button>
+</div>
+</section>
+
+<section><h2>Catatan &amp; asumsi</h2><ul id="notes"></ul>
+<h2 style="margin-top:16px">Sumber harga</h2><ul id="sources"></ul>
+<p class="muted">Harga referensi dicek 7 Desember 2026. Data sumber: <code>RAB_RewangOS_2027_interaktif__2.xlsx</code> — data mentah auditable di <code>data/rab.json</code>.</p>
+</section>
+</main>
+<footer>RAB RewangOS 2027 &middot; COSMICLABS &middot; Status DRAF — perubahan tersimpan di browser ini (localStorage).</footer>
+<script>
+"use strict";
+const LS_KEY="rab-rewangos-2027-v1";
+const DEFAULT_DATA=
+{"baseline_terverifikasi":{"contingency":7883387,"item_aktif":17,"item_nonaktif":7,"ppn_inti":1089,"subtotal_inti_aktif":78832780,"total_inti_plus_opsional_aktif":86717256,"total_opsi_aktif_sebelum_ppn":0,"total_rab_inti":86717256},"catatan":["Harga vendor vs estimasi: baris bertanda Vendor (harga publik) berasal dari asumsi dan catatan sumber pada file unggahan. Baris estimasi internal bukan penawaran vendor. Gunakan sebagai angka perencanaan, bukan harga final yang sudah dikunci. Minta penawaran aktual sebelum komitmen pembelian atau kontrak.","Fee Midtrans: nilai awal A6 Rp1.994.880/tahun adalah angka dari model Biaya Transaksi dalam file sumber dengan skenario dasar 100 transaksi/bulan. Edit harga satuan A6 ketika asumsi transaksi atau komposisi metode bayar berubah.","Domain .my.id dan .com: E4 (.com) adalah alternatif pengganti A3 (.my.id). Keduanya tidak perlu diaktifkan bersamaan kecuali memang ingin memiliki dua domain.","Opsi OTP: E1 Twilio, E2 FlowKirim Official, dan E3 biaya pesan Meta adalah jalur/komponen opsi OTP yang tidak otomatis harus diambil bersamaan. Aktifkan hanya konfigurasi OTP yang dipilih setelah tarif dan kebutuhan dikonfirmasi.","Pajak: PPN dihitung hanya untuk item dengan kolom PPN = Ya. Dalam data awal, A3 (.my.id) dan E4 (.com) ditandai Ya. Periksa kembali perlakuan pajak saat pembayaran sebenarnya.","Harga USD ke Rupiah: harga Supabase, Vercel, Google Play, dan Apple Developer diinput dalam Rupiah sesuai kurs asumsi file sumber sebesar Rp18.400/USD. Mengubah kurs di Pengaturan tidak mengubah otomatis harga satuan yang sudah terkonversi.","Harga hosting di atas hanya biaya hosting dasar. Untuk VPS/Cloud VM, biaya dan pekerjaan setup server, security, backup, SSL, monitoring, serta pajak/add-on belum tentu termasuk. Database, autentikasi, dan storage RewangOS tetap menggunakan Supabase kecuali arsitektur diubah.","Harga referensi dicek 7 Desember 2026. Harga, promo, pajak, region, serta add-on dapat berubah; buka tautan sumber sebelum pembelian."],"items":[{"basis_harga":"Vendor (harga publik)","harga_satuan":460000,"item":"Supabase Pro (upgrade dari Free)","kategori":"Infrastruktur & Platform","kelompok":"Inti","keterangan":"Backend saat ini: project dwpasfqouausborhsdpd (Singapura, Nano, paket Free). Pro menghilangkan pause, DB 8 GB, storage 100 GB, egress 250 GB, 100 rb MAU. Harga $25/bln x kurs asumsi.","kode":"A1","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Nonaktif","sumber":"Harga publik Supabase Pro $25/bln. Harga satuan diinput Rp460.000 (USD25 x kurs Rp18.400).","url_sumber":"https://makerkit.dev/blog/saas/supabase-pricing","volume":12},{"basis_harga":"Vendor (harga publik)","harga_satuan":359000,"is_hosting":true,"item":"Biznet Gio Cloud VM 2C/4GB","kategori":"Infrastruktur & Platform","kelompok":"Inti","keterangan":"Cloud VM Biznet Gio NEO Virtual Compute: 2 Core, 4 GB RAM, 60 GB. Periksa biaya resource tambahan.","kode":"A2","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Aktif","sumber":"Biznet Gio NEO Virtual Compute SM4.2: 2 Core / 4 GB / 60 GB; harga pada daftar resmi.","url_sumber":"https://www.biznetgio.com/en/pricelist","volume":12},{"basis_harga":"Vendor (harga publik)","harga_satuan":9900,"item":"Domain rewang.my.id — tahun pertama","kategori":"Infrastruktur & Platform","kelompok":"Inti","keterangan":"Domain final BELUM diputuskan founder. Opsi termurah yang sudah dicek: rewang.my.id Rp9.900 tahun pertama (perpanjang Rp35.000/thn; 3 thn Rp79.900 ex-PPN). Subdomain rewang.cosmiclabs.web.id tetap Rp0 sebagai alternatif tanpa beli.","kode":"A3","pola_biaya":"Sekali bayar","ppn":"Ya","satuan":"tahun","status":"Aktif","sumber":"DomaiNesia, dicek Des 2026, ex-PPN. Nama persis 'rewang.my.id' adalah contoh dari opsi yang pernah dicek; ketersediaan cek ulang saat checkout.","url_sumber":"https://pujianto.id/blog/cara-beli-domain-2026/","volume":1},{"basis_harga":"Vendor (harga publik)","harga_satuan":35000,"item":"FlowKirim Basic (OTP WhatsApp)","kategori":"Infrastruktur & Platform","kelompok":"Inti","keterangan":"Upgrade dari Free (100 pesan/bln, watermark, token kedaluwarsa) ke Basic: 3.000 pesan/bln, tanpa watermark, token tanpa kedaluwarsa. OTP WA adalah jalur login utama RewangOS.","kode":"A4","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Aktif","sumber":"Harga publik FlowKirim Basic Rp35.000/bln (flowkirim.com/harga). Alternatif tetap Free = Rp0 bila volume OTP < 100/bln.","url_sumber":"https://flowkirim.com/harga","volume":12},{"basis_harga":"Estimasi internal","harga_satuan":50000,"item":"Nomor WA khusus bisnis + paket data/pulsa","kategori":"Infrastruktur & Platform","kelompok":"Inti","keterangan":"ESTIMASI. Nomor pengirim OTP saat ini masih memakai nomor pekerja — perlu nomor khusus project agar login OTP tidak tercampur akun pekerja.","kode":"A5","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Aktif","sumber":"ESTIMASI internal — bukan tarif vendor. Ubah sesuai paket operator yang dipilih.","url_sumber":"","volume":12},{"basis_harga":"Model skenario","harga_satuan":1994880,"item":"Fee transaksi Midtrans (VARIABEL)","kategori":"Infrastruktur & Platform","kelompok":"Inti","keterangan":"Bukan biaya tetap: hanya timbul per transaksi sukses. Nilai awal adalah total 1 tahun pada skenario dasar 100 trx/bln (campuran GoPay/QRIS/VA) dari file sumber. Harga satuan dapat diedit manual.","kode":"A6","pola_biaya":"Variabel","ppn":"Tidak","satuan":"tahun","status":"Aktif","sumber":"Nilai awal Rp1.994.880/tahun mengikuti sheet Biaya Transaksi pada file sumber. Perbarui harga manual bila asumsi transaksi berubah.","url_sumber":"https://midtrans.com/pricing","volume":1},{"basis_harga":"Estimasi jasa","harga_satuan":7500000,"item":"Penyelesaian admin dashboard Fase 1","kategori":"Pengembangan","kelompok":"Inti","keterangan":"Pencarian pembeli, moderasi ulasan, cari/filter pekerja — kesenjangan utama dari plan dashboard admin 4 Des 2026. [ESTIMASI]","kode":"B1","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"paket","status":"Aktif","sumber":"ESTIMASI jasa pengembangan — bukan penawaran vendor. Urutan fase menunggu keputusan founder.","url_sumber":"","volume":1},{"basis_harga":"Estimasi jasa","harga_satuan":2500000,"item":"Go-live Midtrans production + uji bayar end-to-end","kategori":"Pengembangan","kelompok":"Inti","keterangan":"Aktivasi production (legalitas/KYC merchant), ganti key sandbox ke production, uji alur bayar sampai kembali ke /akun. Callback finish/unfinish/error sudah diperbaiki 7 Des 2026. [ESTIMASI]","kode":"B2","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"paket","status":"Aktif","sumber":"ESTIMASI jasa — belum termasuk syarat legalitas yang mungkin diminta Midtrans.","url_sumber":"","volume":1},{"basis_harga":"Estimasi jasa","harga_satuan":3000000,"item":"Uji & perbaikan UX mobile + aksesibilitas","kategori":"Pengembangan","kelompok":"Inti","keterangan":"Cek tampilan HP 390px, animasi daftar pekerja + reduce-motion, wizard & timeline klaim — item yang tercatat belum terverifikasi. [ESTIMASI]","kode":"B3","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"paket","status":"Aktif","sumber":"ESTIMASI jasa pengembangan/QA.","url_sumber":"","volume":1},{"basis_harga":"Estimasi jasa","harga_satuan":4000000,"item":"Fitur peta lokasi pekerja (Leaflet)","kategori":"Pengembangan","kelompok":"Inti","keterangan":"Leaflet sudah pernah ditambah sebagai dependensi lalu dihapus karena belum dipakai. Biaya ini adalah jasa integrasinya; library Leaflet sendiri gratis/open-source. [ESTIMASI]","kode":"B4","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"paket","status":"Aktif","sumber":"ESTIMASI jasa — keputusan fitur peta belum diambil founder.","url_sumber":"","volume":1},{"basis_harga":"Estimasi jasa","harga_satuan":2000000,"item":"UI penautan nomor user lama (OTP link mode)","kategori":"Pengembangan","kelompok":"Inti","keterangan":"Backend verify-otp sudah punya mode link; UI di dashboard user belum dibuat. [ESTIMASI]","kode":"B5","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"paket","status":"Aktif","sumber":"ESTIMASI jasa pengembangan.","url_sumber":"","volume":1},{"basis_harga":"Estimasi internal","harga_satuan":1500000,"item":"Admin / customer service operasional","kategori":"Operasional & Konten","kelompok":"Inti","keterangan":"Menjawab buyer & pekerja, tindak lanjut klaim garansi, kelola transaksi. Part-time, ESTIMASI per bulan. [ESTIMASI]","kode":"C1","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Aktif","sumber":"ESTIMASI internal COSMICLABS — sesuaikan dengan skema honor nyata.","url_sumber":"","volume":12},{"basis_harga":"Estimasi internal","harga_satuan":500000,"item":"Moderasi & verifikasi pekerja baru","kategori":"Operasional & Konten","kelompok":"Inti","keterangan":"Verifikasi pendaftar pekerja, pencatatan izin tampil, cek foto/profil. ESTIMASI per bulan. [ESTIMASI]","kode":"C2","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Aktif","sumber":"ESTIMASI internal COSMICLABS — sesuaikan dengan skema honor nyata.","url_sumber":"","volume":12},{"basis_harga":"Estimasi internal","harga_satuan":750000,"item":"Konten & materi promosi","kategori":"Operasional & Konten","kelompok":"Inti","keterangan":"Desain + copy untuk halaman/landing dan kanal promosi. ESTIMASI per bulan, tanpa belanja iklan (iklan di Seksi D). [ESTIMASI]","kode":"C3","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Aktif","sumber":"ESTIMASI internal COSMICLABS — sesuaikan dengan skema honor nyata.","url_sumber":"","volume":12},{"basis_harga":"Estimasi internal","harga_satuan":1500000,"item":"Dokumentasi & SOP","kategori":"Operasional & Konten","kelompok":"Inti","keterangan":"SOP verifikasi pekerja, penanganan klaim, panduan admin. Satu paket awal tahun. [ESTIMASI]","kode":"C4","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"paket","status":"Aktif","sumber":"ESTIMASI internal COSMICLABS — sesuaikan dengan skema honor nyata.","url_sumber":"","volume":1},{"basis_harga":"Estimasi internal","harga_satuan":1000000,"item":"Uji iklan digital (Meta / Google)","kategori":"Pemasaran & Akuisisi","kelompok":"Inti","keterangan":"Tes akuisisi buyer & pekerja di Solo Raya. ESTIMASI plafon per bulan — bukan komitmen; hentikan bila tidak efektif. [ESTIMASI]","kode":"D1","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Aktif","sumber":"ESTIMASI internal — perlu OK founder sebelum dibelanjakan.","url_sumber":"","volume":12},{"basis_harga":"Estimasi internal","harga_satuan":750000,"item":"Aktivasi offline & komunitas","kategori":"Pemasaran & Akuisisi","kelompok":"Inti","keterangan":"Banner/brosur dan kehadiran di kegiatan hajatan/komunitas. 4 kegiatan x Rp750.000. [ESTIMASI]","kode":"D2","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"kegiatan","status":"Aktif","sumber":"ESTIMASI internal — perlu OK founder sebelum dibelanjakan.","url_sumber":"","volume":4},{"basis_harga":"Estimasi internal","harga_satuan":3000000,"item":"Insentif / promo kredit perdana","kategori":"Pemasaran & Akuisisi","kelompok":"Inti","keterangan":"Cadangan promo untuk pembeli pertama (mis. diskon paket kredit). Nilai cadangan, bukan harga vendor. [ESTIMASI]","kode":"D3","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"paket","status":"Aktif","sumber":"ESTIMASI internal — perlu OK founder sebelum dibelanjakan.","url_sumber":"","volume":1},{"basis_harga":"Estimasi vendor / perlu konfirmasi","harga_satuan":982.56,"item":"Upgrade OTP ke Twilio Verify","kategori":"Opsional","kelompok":"Opsional","keterangan":"ESTIMASI untuk 1.000 verifikasi sukses: ($0,05 + channel WhatsApp ±$0,0034) x kurs. Jalur upgrade masa depan bila FlowKirim tidak cukup; tarif channel Indonesia harus dikonfirmasi sebelum dipakai.","kode":"E1","pola_biaya":"Variabel","ppn":"Tidak","satuan":"verifikasi","status":"Nonaktif","sumber":"Acuan file sumber: ($0,05 + $0,0034) x kurs Rp18.400. Tarif Indonesia perlu dikonfirmasi.","url_sumber":"https://www.authgear.com/post/twilio-verify-pricing-and-alternatives/","volume":1000},{"basis_harga":"Vendor (harga publik)","harga_satuan":175000,"item":"FlowKirim WhatsApp Official (Meta Cloud API)","kategori":"Opsional","kelompok":"Opsional","keterangan":"Langganan software Rp175.000/bln — nomor resmi + broadcast anti-banned. BELUM termasuk biaya pesan Meta (baris E3).","kode":"E2","pola_biaya":"Berulang","ppn":"Tidak","satuan":"bulan","status":"Nonaktif","sumber":"Harga publik FlowKirim Official menurut file sumber. Butuh akun Meta Business + metode pembayaran ke Meta.","url_sumber":"https://flowkirim.com/docs/panduan-whatsapp-official-meta-cloud-api.pdf","volume":12},{"basis_harga":"Estimasi tarif pesan","harga_satuan":356.65,"item":"Biaya pesan Meta — Authentication/OTP (estimasi 1.000 pesan)","kategori":"Opsional","kelompok":"Opsional","keterangan":"Ditagih Meta langsung: Rp356,65/pesan terkirim untuk OTP ke nomor Indonesia (rate card 1 Okt 2026). Volume contoh 1.000 pesan; aktual mengikuti pemakaian.","kode":"E3","pola_biaya":"Variabel","ppn":"Tidak","satuan":"pesan","status":"Nonaktif","sumber":"Tarif dan volume contoh berasal dari file sumber; aktual mengikuti pemakaian.","url_sumber":"https://flowkirim.com/docs/panduan-whatsapp-official-meta-cloud-api.pdf","volume":1000},{"basis_harga":"Vendor (harga publik)","harga_satuan":149000,"item":"Domain .com (ALTERNATIF pengganti .my.id)","kategori":"Opsional","kelompok":"Opsional","keterangan":"Rp149.000 tahun pertama, perpanjang Rp235.000/thn, ex-PPN. Ini alternatif dari A3 — jangan aktifkan keduanya kecuali memang membeli dua domain.","kode":"E4","pola_biaya":"Sekali bayar","ppn":"Ya","satuan":"tahun","status":"Nonaktif","sumber":"DomaiNesia, dicek Des 2026. Alternatif saja dari A3.","url_sumber":"https://pujianto.id/blog/cara-beli-domain-2026/","volume":1},{"basis_harga":"Vendor (harga publik)","harga_satuan":460000,"item":"Google Play Console (bila jadi aplikasi Android)","kategori":"Opsional","kelompok":"Opsional","keterangan":"$25 sekali bayar per akun developer. Relevan hanya bila RewangOS dirilis sebagai aplikasi Android (saat ini PWA/web). Harga $25 x kurs asumsi.","kode":"E5","pola_biaya":"Sekali bayar","ppn":"Tidak","satuan":"akun","status":"Nonaktif","sumber":"Harga publik Google Play Console $25 sekali bayar.","url_sumber":"https://www.testerscommunity.com/blog/google-play-developer-account-guide","volume":1},{"basis_harga":"Vendor (harga publik)","harga_satuan":1821600,"item":"Apple Developer Program (bila rilis iOS)","kategori":"Opsional","kelompok":"Opsional","keterangan":"$99/tahun. Relevan hanya bila rilis iOS. Harga $99 x kurs asumsi.","kode":"E6","pola_biaya":"Berulang","ppn":"Tidak","satuan":"tahun","status":"Nonaktif","sumber":"Harga publik Apple Developer Program $99/tahun.","url_sumber":"https://appledaily.com/app-publishing-cost-google-play-apple-store/","volume":1}],"komposisi_kategori_baseline":{"Infrastruktur & Platform":7332780,"Operasional & Konten":34500000,"Opsional":0,"Pemasaran & Akuisisi":18000000,"Pengembangan":19000000},"meta":{"catatan_status":"Item inti Aktif hanya sebagai baseline perhitungan, bukan persetujuan belanja.","harga_referensi_dicek":"7 Desember 2026","judul":"RAB RewangOS 2027","periode":"Januari–Desember 2027","status":"DRAF — belum disetujui founder","sumber":"RAB_RewangOS_2027_interaktif__2.xlsx"},"opsi_hosting":[{"catatan":"Paling praktis untuk deploy React/Vite; minim urus server. Pajak dan penggunaan di atas kredit perlu dicek.","harga_per_bulan":368000,"harga_usd":20,"jenis":"PaaS / managed frontend","nama":"Vercel Pro","pola_biaya":"Fixed base + usage overage","spesifikasi":"1 paid deploying seat; $20/month with $20 usage credit; overage may apply","sumber":"https://vercel.com/pricing"},{"catatan":"Biaya dasar rendah; server dikelola sendiri (OS, Nginx, firewall, SSL, backup, monitoring).","harga_per_bulan":139000,"harga_usd":null,"jenis":"VPS","nama":"Biznet VPS NEO Lite 2C/4GB","pola_biaya":"Bulanan","spesifikasi":"2 Core, 4 GB RAM, 60 GB SSD","sumber":"https://www.biznetgio.com/en/pricelist"},{"catatan":"Pilihan VPS dengan NVMe; tetap perlu pengelolaan server dan biaya add-on bila dipakai.","harga_per_bulan":559000,"harga_usd":null,"jenis":"VPS NVMe","nama":"Biznet VPS NEO Lite Pro 2C/4GB","pola_biaya":"Bulanan","spesifikasi":"2 Core, 4 GB RAM, 60 GB NVMe","sumber":"https://www.biznetgio.com/en/pricelist"},{"catatan":"Cloud server dengan resource fleksibel; biaya tambahan dapat berlaku untuk resource / layanan ekstra.","harga_per_bulan":359000,"harga_usd":null,"jenis":"Cloud VM","nama":"Biznet Gio Cloud VM 2C/4GB","pola_biaya":"Bulanan","spesifikasi":"2 Core, 4 GB RAM, 60 GB storage","sumber":"https://www.biznetgio.com/en/pricelist"},{"catatan":"Basic Droplet; harga USD dikonversi memakai kurs Pengaturan. Pajak dan opsi tambahan perlu dicek.","harga_per_bulan":441600,"harga_usd":24,"jenis":"Cloud VM","nama":"DigitalOcean Droplet 2vCPU/4GB","pola_biaya":"Bulanan (USD)","spesifikasi":"2 vCPU, 4 GiB RAM, 80 GB SSD; 4,000 GiB transfer","sumber":"https://www.digitalocean.com/pricing/droplets"},{"catatan":"Paket Linux/Unix; harga USD dikonversi memakai kurs Pengaturan. Snapshot, transfer ekstra, dan pajak perlu dicek.","harga_per_bulan":441600,"harga_usd":24,"jenis":"Cloud VM","nama":"AWS Lightsail Linux 2vCPU/4GB","pola_biaya":"Bulanan (USD)","spesifikasi":"2 vCPU, 4 GB RAM, 80 GB SSD; 4 TB transfer","sumber":"https://aws.amazon.com/lightsail/pricing/"},{"catatan":"Harga normal Rp118.900/bln; promo Rp95.120/bln. Server dikelola sendiri (OS, Nginx, firewall, SSL, backup, monitoring). Lokasi Jakarta tersedia.","harga_per_bulan":118900,"harga_usd":null,"jenis":"VPS","nama":"Helipod VPS B 2C/4GB","pola_biaya":"Bulanan","spesifikasi":"2 vCPU, 4 GB RAM, 60 GB SSD; 1,5 TB bandwidth","sumber":"https://helipod.io/en/pricing"},{"catatan":"Harga Rp270.000/bln (siklus 1 bulan; Rp243.000/bln setara siklus 1 tahun). Server dikelola sendiri; domain RewangOS sudah di DomaiNesia, DNS satu tempat.","harga_per_bulan":270000,"harga_usd":null,"jenis":"VPS NVMe","nama":"DomaiNesia Cloud VPS Lite 4GB","pola_biaya":"Bulanan","spesifikasi":"3 Core, 4 GB RAM, 60 GB SSD NVMe","sumber":"https://www.domainesia.com/cloud-vps-lite/?os=Ubuntu 24.04&package=lite-4gb"},{"catatan":"Harga Rp270.000/bln; setara Rp237.600/bln bila siklus 12 bulan (diskon 12%). VPS Nevacloud yang sudah ada bisa jadi kandidat, tapi speknya (RAM/Docker) perlu dicek dulu.","harga_per_bulan":270000,"harga_usd":null,"jenis":"VPS NVMe","nama":"Nevacloud Nevalite 4GB","pola_biaya":"Bulanan","spesifikasi":"3 Core, 4 GB RAM, 60 GB SSD NVMe","sumber":"https://nevacloud.com/harga/"}],"pengaturan":{"catatan_kurs":"Mengubah kurs TIDAK mengubah otomatis harga satuan yang sudah dikonversi ke Rupiah — perbarui harga satuan secara manual bila kurs berubah.","contingency":0.1,"kurs_usd_idr":18400,"ppn":0.11}};
+
+const fmtRp=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Math.round(n));
+const fmtNum=n=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(n);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function load(){try{const raw=localStorage.getItem(LS_KEY);if(!raw)return structuredClone(DEFAULT_DATA);const d=JSON.parse(raw);if(!d.items||!d.pengaturan)return structuredClone(DEFAULT_DATA);return d;}catch(e){return structuredClone(DEFAULT_DATA);}}
+let state=load();
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));const m=document.getElementById("saved-msg");m.textContent="Tersimpan "+new Date().toLocaleTimeString("id-ID");setTimeout(()=>m.textContent="",3000);}catch(e){}}
+function rowAmt(it){return it.status==="Aktif"?it.volume*it.harga_satuan:0;}
+function calc(){
+  let sub=0,ppn=0,opt=0,optPpn=0,aktif=0,non=0;
+  const cat={};
+  for(const it of state.items){
+    const amt=rowAmt(it);
+    if(it.status==="Aktif")aktif++;else non++;
+    if(it.kelompok==="Inti"){sub+=amt;if(it.ppn==="Ya")ppn+=Math.round(amt*state.pengaturan.ppn);}
+    else{opt+=amt;if(it.ppn==="Ya")optPpn+=Math.round(amt*state.pengaturan.ppn);}
+    cat[it.kategori]=(cat[it.kategori]||0)+amt;
+  }
+  const cont=Math.round((sub+ppn)*state.pengaturan.contingency);
+  const total=sub+ppn+cont;
+  return{sub,ppn,cont,total,opt,optPpn,grand:total+opt+optPpn,aktif,non,cat};
+}
+const CATS=["Infrastruktur & Platform","Pengembangan","Operasional & Konten","Pemasaran & Akuisisi","Opsional"];
+function render(){
+  const c=calc();
+  document.getElementById("c-subtotal").textContent=fmtRp(c.sub);
+  document.getElementById("c-count").textContent=c.aktif+" item aktif · "+c.non+" nonaktif";
+  document.getElementById("c-ppn").textContent=fmtRp(c.ppn);
+  document.getElementById("c-cont").textContent=fmtRp(c.cont);
+  document.getElementById("c-cont-note").textContent=(state.pengaturan.contingency*100).toFixed(0)+"% × (subtotal + PPN)";
+  document.getElementById("c-total").textContent=fmtRp(c.total);
+  document.getElementById("c-opt").textContent=fmtRp(c.opt);
+  document.getElementById("c-grand").textContent=fmtRp(c.grand);
+  const bars=document.getElementById("bars");
+  bars.innerHTML=CATS.map(k=>{
+    const v=c.cat[k]||0, pct=c.sub?100*v/c.sub:0;
+    return `<div class="bar-row"><div class="lbl"><span>${esc(k)}</span><span><strong>${fmtRp(v)}</strong> · ${pct.toFixed(1)}%</span></div><div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div></div>`;
+  }).join("");
+  renderTable(c);
+}
+function renderTable(c){
+  const q=(document.getElementById("f-search").value||"").toLowerCase();
+  const fc=document.getElementById("f-cat").value, fk=document.getElementById("f-kel").value;
+  const tb=document.getElementById("tbody");
+  let shown=0, shownAmt=0, html="";
+  state.items.forEach((it,i)=>{
+    if(fc&&it.kategori!==fc)return;
+    if(fk&&it.kelompok!==fk)return;
+    if(q&&!(it.kode+" "+it.item+" "+it.keterangan+" "+it.sumber).toLowerCase().includes(q))return;
+    shown++; const amt=rowAmt(it); shownAmt+=amt;
+    html+=`<tr>
+      <td><button class="small ${it.status==="Aktif"?"":"ghost"}" data-act="toggle" data-i="${i}"><span class="pill ${it.status==="Aktif"?"on":"off"}">${it.status}</span></button></td>
+      <td><strong>${esc(it.kode)}</strong><br><span class="muted">${esc(it.kelompok)}</span></td>
+      <td><strong>${esc(it.item)}</strong><details><summary>Detail</summary>${esc(it.keterangan)}<br>Pola: ${esc(it.pola_biaya)} · Basis: ${esc(it.basis_harga)}<br>${esc(it.sumber)}${it.url_sumber?`<br><a href="${esc(it.url_sumber)}" target="_blank" rel="noopener">Sumber harga</a>`:""}</details></td>
+      <td>${esc(it.kategori)}</td>
+      <td class="num"><input class="vol" type="number" min="0" step="any" value="${it.volume}" data-act="vol" data-i="${i}"></td>
+      <td>${esc(it.satuan)}</td>
+      <td class="num"><input type="number" min="0" step="any" value="${it.harga_satuan}" data-act="harga" data-i="${i}"></td>
+      <td class="num"><strong>${fmtRp(amt)}</strong></td>
+      <td><button class="small ghost" data-act="ppn" data-i="${i}">${it.ppn}</button></td>
+      <td><button class="small danger" data-act="del" data-i="${i}">Hapus</button></td></tr>`;
+  });
+  tb.innerHTML=html;
+  document.getElementById("t-foot").textContent=fmtRp(shownAmt);
+  document.getElementById("t-empty").textContent=shown?shown+" item tampil.":"Tidak ada item yang cocok dengan filter.";
+}
+function initControls(){
+  const hs=document.getElementById("hosting");
+  hs.innerHTML=state.opsi_hosting.map((h,i)=>`<option value="${i}">${esc(h.nama)} — ${fmtRp(h.harga_per_bulan)}/bln</option>`).join("");
+  const a2=state.items.find(x=>x.kode==="A2");
+  const idx=state.opsi_hosting.findIndex(h=>h.harga_per_bulan===a2.harga_satuan&&!state.hosting_override);
+  hs.value=String(idx>=0?idx:3);
+  const ov=document.getElementById("hosting-override");
+  ov.value=state.hosting_override||"";
+  updateHostingInfo();
+  document.getElementById("set-ppn").value=(state.pengaturan.ppn*100);
+  document.getElementById("set-cont").value=(state.pengaturan.contingency*100);
+  document.getElementById("set-kurs").value=state.pengaturan.kurs_usd_idr;
+  const fc=document.getElementById("f-cat"), nc=document.getElementById("n-cat");
+  fc.innerHTML='<option value="">Semua kategori</option>'+CATS.map(k=>`<option>${esc(k)}</option>`).join("");
+  nc.innerHTML=CATS.map(k=>`<option>${esc(k)}</option>`).join("");
+  document.getElementById("notes").innerHTML=state.catatan.map(n=>`<li>${esc(n)}</li>`).join("");
+  const seen=new Set(), src=[];
+  for(const it of state.items){if(it.url_sumber&&!seen.has(it.url_sumber)){seen.add(it.url_sumber);src.push(`<li><strong>${esc(it.kode)} ${esc(it.item)}</strong> — <a href="${esc(it.url_sumber)}" target="_blank" rel="noopener">${esc(it.url_sumber)}</a></li>`);}}
+  for(const h of state.opsi_hosting){if(!seen.has(h.sumber)){seen.add(h.sumber);src.push(`<li><strong>Hosting: ${esc(h.nama)}</strong> — <a href="${esc(h.sumber)}" target="_blank" rel="noopener">${esc(h.sumber)}</a></li>`);}}
+  document.getElementById("sources").innerHTML=src.join("");
+}
+function updateHostingInfo(){
+  const h=state.opsi_hosting[+document.getElementById("hosting").value];
+  if(!h)return;
+  document.getElementById("hosting-info").innerHTML=`<strong>${esc(h.nama)}</strong> (${esc(h.jenis)}) — ${esc(h.spesifikasi)}<br>${fmtRp(h.harga_per_bulan)}/bln${h.harga_usd?` (US$${h.harga_usd})`:""} · ${esc(h.pola_biaya)}<br>${esc(h.catatan)} <a href="${esc(h.sumber)}" target="_blank" rel="noopener">Sumber resmi</a>`;
+}
+document.getElementById("hosting").addEventListener("change",e=>{
+  const h=state.opsi_hosting[+e.target.value];
+  const a2=state.items.find(x=>x.kode==="A2");
+  if(a2&&!state.hosting_override){a2.harga_satuan=h.harga_per_bulan;}
+  state.hosting_terpilih=h.nama;
+  updateHostingInfo(); save(); render();
+});
+document.getElementById("hosting-override").addEventListener("change",e=>{
+  const v=e.target.value===""?null:Math.max(0,parseFloat(e.target.value)||0);
+  state.hosting_override=v;
+  const a2=state.items.find(x=>x.kode==="A2");
+  if(a2){a2.harga_satuan=v!==null?v:state.opsi_hosting[+document.getElementById("hosting").value].harga_per_bulan;}
+  save(); render();
+});
+["set-ppn","set-cont","set-kurs"].forEach(id=>{
+  document.getElementById(id).addEventListener("change",e=>{
+    const v=parseFloat(e.target.value)||0;
+    if(id==="set-ppn")state.pengaturan.ppn=v/100;
+    if(id==="set-cont")state.pengaturan.contingency=v/100;
+    if(id==="set-kurs")state.pengaturan.kurs_usd_idr=v;
+    save(); render();
+  });
+});
+["f-search","f-cat","f-kel"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+document.getElementById("tbody").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]"); if(!b)return;
+  const i=+b.dataset.i, it=state.items[i];
+  if(b.dataset.act==="toggle"){it.status=it.status==="Aktif"?"Nonaktif":"Aktif";}
+  if(b.dataset.act==="ppn"){it.ppn=it.ppn==="Ya"?"Tidak":"Ya";}
+  if(b.dataset.act==="del"){if(!confirm("Hapus item "+it.kode+" — "+it.item+"?"))return; state.items.splice(i,1);}
+  save(); render();
+});
+document.getElementById("tbody").addEventListener("change",e=>{
+  const inp=e.target.closest("input[data-act]"); if(!inp)return;
+  const i=+inp.dataset.i, it=state.items[i], v=parseFloat(inp.value)||0;
+  if(inp.dataset.act==="vol")it.volume=Math.max(0,v);
+  if(inp.dataset.act==="harga")it.harga_satuan=Math.max(0,v);
+  save(); render();
+});
+document.getElementById("btn-add").addEventListener("click",()=>{
+  const kode=document.getElementById("n-kode").value.trim(), item=document.getElementById("n-item").value.trim();
+  if(!kode||!item){alert("Isi kode dan nama item.");return;}
+  state.items.push({kode,status:"Aktif",kategori:document.getElementById("n-cat").value,item,keterangan:"Item tambahan (input manual).",volume:parseFloat(document.getElementById("n-vol").value)||0,satuan:document.getElementById("n-sat").value.trim()||"paket",harga_satuan:parseFloat(document.getElementById("n-harga").value)||0,kelompok:document.getElementById("n-kel").value,pola_biaya:"Sekali bayar",basis_harga:"Estimasi internal",sumber:"Ditambahkan manual di dashboard.",url_sumber:"",ppn:document.getElementById("n-ppn").value});
+  document.getElementById("n-kode").value="";document.getElementById("n-item").value="";document.getElementById("n-harga").value="";
+  save(); render();
+});
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+document.getElementById("btn-csv").addEventListener("click",()=>{
+  const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  const rows=[["Status","Kode","Kategori","Item","Volume","Satuan","Harga Satuan (Rp)","Jumlah Aktif (Rp)","Kelompok","Pola Biaya","Basis Harga","PPN"].join(",")];
+  for(const it of state.items)rows.push([it.status,it.kode,it.kategori,it.item,it.volume,it.satuan,it.harga_satuan,rowAmt(it),it.kelompok,it.pola_biaya,it.basis_harga,it.ppn].map(q).join(","));
+  const c=calc();
+  rows.push("");rows.push([q("Subtotal inti aktif"),c.sub].join(","));rows.push([q("PPN inti"),c.ppn].join(","));rows.push([q("Contingency"),c.cont].join(","));rows.push([q("TOTAL RAB INTI"),c.total].join(","));
+  download("rab-rewangos-2027.csv",rows.join("\n"),"text/csv");
+});
+document.getElementById("btn-json").addEventListener("click",()=>download("rab-rewangos-2027.json",JSON.stringify(state,null,2),"application/json"));
+document.getElementById("btn-reset").addEventListener("click",()=>{
+  if(!confirm("Reset semua perubahan ke data Excel awal?"))return;
+  localStorage.removeItem(LS_KEY); state=structuredClone(DEFAULT_DATA);
+  initControls(); render();
+});
+initControls(); render();
+</script>
+</body>
+</html>
