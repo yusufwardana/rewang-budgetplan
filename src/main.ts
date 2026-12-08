@@ -45,6 +45,9 @@ let authToken: string | null = readStoredToken();
 let authStatus: AuthStatus = { claimed: false, envManaged: false, authenticated: false };
 let isSaving = false;
 let isLocalSim = false;
+let isDirty = false;
+let isFlushingMutations = false;
+const pendingMutations: Array<{ url: string; options: RequestInit }> = [];
 let pendingDeleteItemId: string | null = null;
 let pendingConfirmReset = false;
 let resetConfirmTimer: number | null = null;
@@ -79,14 +82,17 @@ function updateAuthUI(): void {
   const btnSubmit = el<HTMLButtonElement>('btn-auth-submit');
   const btnLock = el<HTMLButtonElement>('btn-logout');
   const simBanner = el<HTMLDivElement>('sim-banner');
+  const saveButton = el<HTMLButtonElement>('btn-save');
 
   const unlocked = Boolean(authToken && authStatus.authenticated);
-  simBanner.hidden = unlocked || !isLocalSim;
+  simBanner.hidden = !isDirty;
+  saveButton.disabled = !unlocked || !isDirty || isSaving;
+  saveButton.textContent = isSaving ? 'MENYIMPAN…' : 'SIMPAN PERUBAHAN';
 
   if (unlocked) {
     badge.className = isSaving ? 'status syncing' : 'status';
     badge.textContent = isSaving ? '● SAVING_TO_SUPABASE...' : '● SUPABASE_POSTGRES_CONNECTED';
-    desc.textContent = 'Mode edit aktif — perubahan otomatis tersimpan ke Supabase PostgreSQL.';
+    desc.textContent = 'Mode edit aktif — perubahan hanya tersimpan setelah tombol Simpan ditekan.';
     form.style.display = 'none';
     btnLock.style.display = 'inline-block';
   } else {
@@ -107,6 +113,32 @@ function updateAuthUI(): void {
 }
 
 async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  if (!isFlushingMutations && url.startsWith('/api/rab/') && method !== 'GET') {
+    const payload = options.body ? JSON.parse(String(options.body)) as Record<string, unknown> : {};
+    pendingMutations.push({ url, options: { ...options } });
+    if (url === '/api/rab/settings') Object.assign(state.pengaturan, payload);
+    else if (url === '/api/rab/hosting') {
+      state.hosting_terpilih = String(payload.hosting_terpilih ?? state.hosting_terpilih ?? '');
+      state.hosting_override = payload.hosting_override === null ? null : Number(payload.hosting_override ?? state.hosting_override ?? 0);
+      const a2 = state.items.find(x => x.kode === 'A2');
+      if (a2 && payload.a2_harga_satuan !== undefined) a2.harga_satuan = Number(payload.a2_harga_satuan);
+    } else if (url === '/api/rab/reset') state = structuredClone(DEFAULT_DATA);
+    else if (url === '/api/rab/items' && method === 'POST') {
+      state.items.push({ ...(payload as unknown as Omit<RabItem, 'id'>), id: `local-${crypto.randomUUID()}` });
+    } else {
+      const match = url.match(/^\/api\/rab\/items\/([^/?]+)/);
+      if (match) {
+        const id = decodeURIComponent(match[1]);
+        if (method === 'DELETE') state.items = state.items.filter(item => item.id !== id);
+        else if (method === 'PATCH') {
+          const item = state.items.find(x => x.id === id);
+          if (item) Object.assign(item, payload);
+        }
+      }
+    }
+    return structuredClone(state) as T;
+  }
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json');
@@ -154,17 +186,43 @@ async function runMutation(fn: () => Promise<RabState>): Promise<void> {
   updateAuthUI();
   try {
     state = await fn();
+    isDirty = true; isLocalSim = true;
     render();
     initControls();
-    showSavedMessage(`SYNC_OK // ${new Date().toLocaleTimeString('id-ID')}`);
+    showSavedMessage('DRAF BERUBAH. Tekan SIMPAN PERUBAHAN untuk menyimpan ke database.');
   } catch (err) {
-    showSavedMessage(err instanceof Error ? err.message : 'Gagal menyimpan ke Supabase PostgreSQL.', true);
-    await reloadFromDb();
+    showSavedMessage(err instanceof Error ? err.message : 'Gagal memperbarui draf lokal.', true);
   } finally {
     isSaving = false;
     updateAuthUI();
   }
 }
+
+async function saveDraft(): Promise<void> {
+  if (!requireUnlocked() || !isDirty || isSaving) return;
+  isSaving = true; updateAuthUI();
+  try {
+    isFlushingMutations = true;
+    while (pendingMutations.length) {
+      const next = pendingMutations[0];
+      await apiRequest<RabState>(next.url, next.options);
+      pendingMutations.shift();
+    }
+    const fresh = await apiRequest<RabState>('/api/rab');
+    state = fresh; isDirty = false; isLocalSim = false;
+    initControls(); render();
+    showSavedMessage('TERSIMPAN ke Supabase PostgreSQL.');
+  } catch (err) {
+    showSavedMessage(err instanceof Error ? `Gagal menyimpan: ${err.message}. Draf yang belum terkirim tetap tersedia.` : 'Gagal menyimpan. Draf tetap tersedia.', true);
+  } finally {
+    isFlushingMutations = false; isSaving = false; updateAuthUI();
+  }
+}
+
+el<HTMLButtonElement>('btn-save').addEventListener('click', () => { void saveDraft(); });
+window.addEventListener('beforeunload', (event) => {
+  if (isDirty || pendingMutations.length) { event.preventDefault(); event.returnValue = ''; }
+});
 
 async function reloadFromDb(): Promise<void> {
   try {
@@ -172,13 +230,13 @@ async function reloadFromDb(): Promise<void> {
       apiRequest<RabState>('/api/rab'),
       apiRequest<AuthStatus>('/api/auth/status')
     ]);
-    state = rab;
+    if (!isDirty) state = rab;
     authStatus = status;
     if (!status.authenticated) {
       authToken = null;
       writeStoredToken(null);
     }
-    isLocalSim = false;
+    if (!isDirty) isLocalSim = false;
     initControls();
     render();
     updateAuthUI();
