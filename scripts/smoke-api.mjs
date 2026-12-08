@@ -25,17 +25,12 @@ function assert(condition, message) {
 const health = await request('/api/health');
 assert(health.ok === true, 'Health endpoint did not return ok=true');
 assert(health.storage === 'supabase-postgres', 'Storage backend is not Supabase PostgreSQL');
+assert(typeof health.projectRef === 'string' && health.projectRef.length > 0, 'Health endpoint did not identify the Supabase project');
 assert(health.itemsCount === 24, `Expected 24 baseline items, got ${health.itemsCount}`);
 
 const status = await request('/api/auth/status');
 assert(status.claimed === true && status.envManaged === true, 'CI passcode environment was not detected');
 
-const login = await request('/api/auth/login', {
-  method: 'POST',
-  body: { passcode }
-});
-assert(typeof login.token === 'string' && login.token.length > 20, 'Login did not return a bearer token');
-const token = login.token;
 
 const baseline = await request('/api/rab');
 assert(baseline.items.length === 24, 'Expected 24 baseline RAB items');
@@ -62,6 +57,25 @@ const unauthenticated = await fetch(new URL('/api/rab/settings', baseUrl), {
   body: JSON.stringify({ ppn: 0.2 })
 });
 assert(unauthenticated.status === 401, 'Protected settings endpoint accepted an unauthenticated request');
+
+if (process.env.SMOKE_ALLOW_MUTATIONS !== 'true') {
+  console.log('PASS: read-only health, Supabase storage, baseline, totals, and auth-guard smoke tests.');
+  console.log('Mutation tests skipped. Set SMOKE_ALLOW_MUTATIONS=true only for an isolated non-production Supabase project.');
+  process.exit(0);
+}
+
+const expectedRef = process.env.SMOKE_EXPECTED_SUPABASE_REF;
+const productionRef = 'qadbbykfyvkdctjwxyxi';
+assert(expectedRef, 'SMOKE_EXPECTED_SUPABASE_REF is required before mutation tests.');
+assert(health.projectRef && health.projectRef === expectedRef, 'Connected Supabase project does not match SMOKE_EXPECTED_SUPABASE_REF.');
+assert(health.projectRef !== productionRef, 'Mutation tests are blocked against the RewangOS production Supabase project.');
+
+const login = await request('/api/auth/login', {
+  method: 'POST',
+  body: { passcode }
+});
+assert(typeof login.token === 'string' && login.token.length > 20, 'Login did not return a bearer token');
+const token = login.token;
 
 const changedSettings = await request('/api/rab/settings', {
   method: 'PATCH',

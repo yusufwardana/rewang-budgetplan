@@ -85,21 +85,21 @@ function updateAuthUI(): void {
 
   if (unlocked) {
     badge.className = isSaving ? 'status syncing' : 'status';
-    badge.textContent = isSaving ? '● SAVING_TO_SQLITE...' : '● DATABASE_SQLITE_CONNECTED';
-    desc.textContent = 'Mode edit aktif — perubahan otomatis tersimpan ke SQLite.';
+    badge.textContent = isSaving ? '● SAVING_TO_SUPABASE...' : '● SUPABASE_POSTGRES_CONNECTED';
+    desc.textContent = 'Mode edit aktif — perubahan otomatis tersimpan ke Supabase PostgreSQL.';
     form.style.display = 'none';
     btnLock.style.display = 'inline-block';
   } else {
     badge.className = 'status pending';
-    badge.textContent = isLocalSim ? '● SIMULASI_LOKAL (BELUM DISIMPAN)' : '● SQLITE_READ_ONLY';
+    badge.textContent = isLocalSim ? '● SIMULASI_LOKAL (BELUM DISIMPAN)' : '● SUPABASE_POSTGRES_READ_ONLY';
     form.style.display = 'flex';
     btnLock.style.display = 'none';
     if (!authStatus.claimed) {
-      desc.textContent = 'Buat passcode pertama kali (min. 4 karakter) untuk membuka simpan ke SQLite.';
+      desc.textContent = 'Buat passcode pertama kali (min. 4 karakter) untuk membuka simpan ke Supabase PostgreSQL.';
       passInput.placeholder = 'Buat passcode baru…';
       btnSubmit.textContent = 'SET_PASSCODE';
     } else {
-      desc.textContent = 'Masukkan passcode untuk menyimpan perubahan ke database SQLite.';
+      desc.textContent = 'Masukkan passcode untuk menyimpan perubahan ke database Supabase PostgreSQL.';
       passInput.placeholder = 'Passcode…';
       btnSubmit.textContent = 'BUKA_EDIT';
     }
@@ -131,7 +131,7 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
 function requireUnlocked(): boolean {
   if (authToken && authStatus.authenticated) return true;
   setAuthError('Buka mode edit dengan passcode untuk menyimpan perubahan.');
-  showSavedMessage('Mode baca — masukkan passcode di header untuk menyimpan ke SQLite.', true);
+  showSavedMessage('Mode baca — masukkan passcode di header untuk menyimpan ke Supabase PostgreSQL.', true);
   el<HTMLInputElement>('auth-passcode').focus();
   return false;
 }
@@ -145,7 +145,7 @@ function enterLocalSim(): void {
   render();
   initControls();
   updateAuthUI();
-  showSavedMessage('Simulasi lokal — masukkan passcode di header untuk simpan ke SQLite.', true);
+  showSavedMessage('Simulasi lokal — masukkan passcode di header untuk simpan ke Supabase PostgreSQL.', true);
 }
 
 async function runMutation(fn: () => Promise<RabState>): Promise<void> {
@@ -158,7 +158,7 @@ async function runMutation(fn: () => Promise<RabState>): Promise<void> {
     initControls();
     showSavedMessage(`SYNC_OK // ${new Date().toLocaleTimeString('id-ID')}`);
   } catch (err) {
-    showSavedMessage(err instanceof Error ? err.message : 'Gagal menyimpan ke SQLite.', true);
+    showSavedMessage(err instanceof Error ? err.message : 'Gagal menyimpan ke Supabase PostgreSQL.', true);
     await reloadFromDb();
   } finally {
     isSaving = false;
@@ -184,7 +184,7 @@ async function reloadFromDb(): Promise<void> {
     updateAuthUI();
   } catch (err) {
     console.error(err);
-    showSavedMessage('Gagal memuat data dari server SQLite.', true);
+    showSavedMessage('Gagal memuat data dari server Supabase PostgreSQL.', true);
   }
 }
 
@@ -406,7 +406,7 @@ el<HTMLFormElement>('auth-form').addEventListener('submit', async (e) => {
     isLocalSim = false;
     updateAuthUI();
     await reloadFromDb();
-    showSavedMessage('EDIT_MODE_UNLOCKED // SQLITE_READY');
+    showSavedMessage('EDIT_MODE_UNLOCKED // SUPABASE_READY');
   } catch (err) {
     setAuthError(err instanceof Error ? err.message : 'Gagal membuka mode edit.');
   }
@@ -568,7 +568,7 @@ el('tbody').addEventListener('click', (e) => {
 function openDeleteModal(it: RabItem): void {
   pendingDeleteItemId = it.id;
   el('del-modal-desc').textContent =
-    `Anda yakin ingin menghapus item [${it.kode}] "${it.item}" (${fmtRp(it.volume * it.harga_satuan)})? Tindakan ini akan langsung menghapus data dari database SQLite.`;
+    `Anda yakin ingin menghapus item [${it.kode}] "${it.item}" (${fmtRp(it.volume * it.harga_satuan)})? Tindakan ini akan langsung menghapus data dari database Supabase PostgreSQL.`;
   const modal = el<HTMLDivElement>('del-modal');
   modal.hidden = false;
   el<HTMLButtonElement>('btn-del-cancel').focus();

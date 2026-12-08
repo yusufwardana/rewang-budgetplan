@@ -334,10 +334,12 @@ export async function verifyPasscode(passcode: string): Promise<boolean> {
   return candidate.length === stored.length && crypto.timingSafeEqual(candidate, stored);
 }
 
-export async function getDbInfo(): Promise<{ dbPath: string; itemsCount: number }> {
+export async function getDbInfo(): Promise<{ dbPath: string; itemsCount: number; projectRef: string }> {
   await ensureSeeded();
   const rows = await tableRequest<{ id: string }[]>('rab_items', 'select=id');
-  return { dbPath: 'supabase-postgres', itemsCount: rows.length };
+  const { url } = requireSupabaseConfig();
+  const projectRef = new URL(url).hostname.split('.')[0];
+  return { dbPath: 'supabase-postgres', itemsCount: rows.length, projectRef };
 }
 
 export type { RabItem };

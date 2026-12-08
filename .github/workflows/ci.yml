@@ -30,5 +30,7 @@ jobs:
       - name: Production build
         run: bun run build
 
+      - name: API regression (isolated Supabase REST mock)
+        run: bun run test:api
       - name: ESLint
         run: bun run lint
