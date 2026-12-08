@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RAB RewangOS 2027 — Technical Dashboard</title>
-<meta name="description" content="Dashboard Rencana Anggaran Biaya (RAB) RewangOS 2027 dengan penyimpanan database SQLite.">
+<title>RewangOS | Budget Plan 2027</title>
+<meta name="description" content="RewangOS Budget Plan 2027. Dashboard perencanaan anggaran, simulasi biaya, dan referensi vendor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -690,6 +690,102 @@ footer {
   .wrap { padding: 1rem; }
   .metrics-grid, .metrics-sub-grid, .toolbar, .add-grid { grid-template-columns: 1fr; }
 }
+
+/* RewangOS SaaS Light UI v2 */
+:root {
+  color-scheme: light;
+  --bg:#f6f8fc; --ink:#172033; --accent:#2563eb; --accent-soft:#eff6ff;
+  --panel:#fff; --line:#e5eaf2; --muted:#667085; --green:#15803d;
+  --warn:#b45309; --danger:#dc2626; --radius:16px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.045);
+}
+body { background:var(--bg); color:var(--ink); font-size:14px; }
+.wrap { max-width:1440px; padding:24px 32px; }
+header.wrap { padding:14px 32px; background:rgba(255,255,255,.94); box-shadow:0 1px 0 var(--line); }
+.header-title-line h1 { font-size:20px; letter-spacing:-.04em; color:#101828; }
+.header-title-line h1::before { content:"R"; display:inline-grid; place-items:center; width:30px; height:30px; margin-right:10px; border-radius:9px; color:#fff; background:#2563eb; font-size:16px; vertical-align:middle; }
+.draft-badge { font:600 11px var(--font-sans); color:#92400e; background:#fffaeb; border:1px solid #fedf89; padding:4px 9px; }
+.status { font:500 11px var(--font-sans); }
+.auth-hint { font-size:12px; }
+.header-row { align-items:center; }
+.header-right { flex-direction:row; align-items:center; gap:12px; }
+.header-actions { gap:8px; }
+button,.btn { border-radius:9px; padding:9px 13px; background:#fff; border-color:#d0d5dd; box-shadow:none; font-size:13px; transition:background .15s,border-color .15s,transform .15s; }
+button:hover:not(:disabled),.btn:hover:not(:disabled) { border-color:#98a2b3; background:#f9fafb; }
+.btn-primary { background:#2563eb; border-color:#2563eb; color:white; box-shadow:0 1px 2px rgba(16,24,40,.12); }
+.btn-primary:hover:not(:disabled) { background:#1d4ed8; border-color:#1d4ed8; }
+.btn-danger { border-color:#fecdca; color:#b42318; }
+.nav-tabs { position:sticky; top:0; z-index:40; padding:10px 32px; background:rgba(246,248,252,.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); gap:8px; }
+.nav-tab { border:1px solid transparent; border-radius:9px; padding:9px 14px; color:#667085; background:transparent; font:600 13px var(--font-sans); text-transform:none; box-shadow:none; }
+.nav-tab.active { color:#1d4ed8; background:#eff6ff; border-color:#dbeafe; }
+.nav-tab:hover { background:#fff; border-color:var(--line); }
+.page-view.active { animation:pageIn .18s ease-out; }
+@keyframes pageIn { from { opacity:.65; transform:translateY(3px) } to { opacity:1; transform:none } }
+.metrics-grid { gap:14px; margin:0 0 14px; }
+.metrics-sub-grid { gap:14px; margin-bottom:20px; }
+.card { border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:var(--shadow); background:#fff; }
+.card-accent { border:1px solid #bfdbfe; background:linear-gradient(145deg,#fff 0%,#eff6ff 100%); }
+.label { font:600 11px var(--font-sans); letter-spacing:.055em; color:#667085; }
+.val { color:#101828; font:700 clamp(19px,2vw,25px) var(--font-sans); letter-spacing:-.035em; overflow-wrap:anywhere; }
+.card-accent .val { color:#1d4ed8; }
+.sub-val,.muted-note { color:#667085; }
+.card-head h2 { font-size:15px; font-weight:700; letter-spacing:-.02em; }
+.badge-mono { font:600 11px var(--font-sans); color:#475467; background:#f2f4f7; padding:5px 8px; border-radius:999px; }
+.grid-main { grid-template-columns:minmax(0,1fr) 330px; gap:16px; }
+.stack { gap:16px; }
+.toolbar { grid-template-columns:minmax(220px,2fr) minmax(150px,1fr) minmax(150px,1fr); gap:10px; }
+input,select,textarea,td input,td select.variant-sel { background:#fff !important; color:#172033; border:1px solid #d0d5dd; border-radius:9px; min-height:38px; padding:8px 10px; font:400 13px var(--font-sans); }
+input[type=number],td input { font-variant-numeric:tabular-nums; }
+input:focus,select:focus,textarea:focus,button:focus-visible { outline:3px solid rgba(37,99,235,.18); outline-offset:1px; border-color:#60a5fa; }
+td input { min-height:32px; padding:5px 7px; }
+td input.vol { width:64px; }
+td select.variant-sel { max-width:100%; }
+table { min-width:980px; font-size:13px; border-spacing:0; }
+table thead th { background:#f9fafb; top:0; z-index:2; }
+th { font:600 10px var(--font-sans); letter-spacing:.06em; color:#667085; padding:12px 9px; }
+td { padding:11px 9px; vertical-align:middle; }
+tbody tr:hover td { background:#f8fbff; }
+tbody tr:last-child td { border-bottom:0; }
+.row-code { color:#2563eb; }
+.row-sub { font-size:11px; }
+.pill { border-radius:999px; padding:3px 8px; font:600 10px var(--font-sans); background:#f2f4f7; }
+.pill.active { color:#067647; background:#ecfdf3; border-color:#abefc6; }
+.variant-tag { border:0; border-radius:999px; padding:3px 7px; background:#eff6ff; color:#1d4ed8; font:600 10px var(--font-sans); }
+.variant-tag.custom { background:#fffaeb; color:#b54708; }
+.chart-bar { height:8px; background:#f2f4f7; border:0; }
+.chart-fill { border-radius:999px; background:linear-gradient(90deg,#60a5fa,#2563eb); }
+.chart-lbl { font-size:12px; }
+.chart-lbl strong { font:600 11px var(--font-sans); }
+.sim-banner { border-radius:10px; background:#fffaeb; border-color:#fedf89; color:#93370d; padding:12px; }
+.notes-list { color:#475467; }
+.notes-list li { margin-bottom:10px; padding-left:3px; }
+.modal-backdrop { background:rgba(16,24,40,.48); backdrop-filter:blur(4px); }
+.modal-dialog { border:1px solid var(--line); border-top:0; border-radius:16px; box-shadow:0 24px 48px rgba(16,24,40,.18); }
+.btn-danger-solid { color:#fff; border-radius:9px; }
+footer { border-color:var(--line); font-size:12px; }
+@media(max-width:1080px) { .grid-main { grid-template-columns:1fr; } .header-right { align-items:flex-start; flex-direction:column; } }
+@media(max-width:700px) {
+ .wrap { padding:16px; } header.wrap { padding:12px 16px; }
+ .nav-tabs { padding:8px 16px; overflow-x:auto; }
+ .nav-tab { white-space:nowrap; }
+ .metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .metrics-sub-grid,.toolbar { grid-template-columns:1fr; }
+ .card { padding:16px; border-radius:13px; }
+ .val { font-size:19px; }
+ .header-actions { width:100%; }
+ .auth-form { width:100%; }
+ .auth-form input { flex:1; width:100%; }
+}
+@media(max-width:420px) { .metrics-grid { grid-template-columns:1fr; } .header-title-line h1 { font-size:17px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+
+.page-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding:8px 2px 20px; }
+.page-intro h2 { margin:0; color:#101828; font-size:clamp(23px,3vw,30px); font-weight:750; letter-spacing:-.045em; }
+.page-intro h2 span { color:#2563eb; }
+.page-intro p { margin:5px 0 0; color:#667085; font-size:13px; }
+.page-intro .eyebrow { margin:0 0 7px; color:#2563eb; font:700 10px var(--font-sans); letter-spacing:.12em; }
+.period-chip { padding:7px 11px; border:1px solid #dbeafe; background:#eff6ff; color:#1d4ed8; border-radius:999px; font:700 10px var(--font-sans); white-space:nowrap; }
+@media(max-width:600px){.page-intro{align-items:flex-start;flex-direction:column;gap:10px}}
 </style>
 </head>
 <body>
@@ -720,13 +816,14 @@ footer {
 </header>
 
 <nav class="nav-tabs">
-  <button type="button" class="nav-tab active" data-page="dashboard">1. Dashboard Anggaran</button>
-  <button type="button" class="nav-tab" data-page="notes">2. Notes &amp; Assumptions</button>
-  <button type="button" class="nav-tab" data-page="sources">3. Sumber Harga</button>
+  <button type="button" class="nav-tab active" data-page="dashboard">Overview</button>
+  <button type="button" class="nav-tab" data-page="notes">Asumsi &amp; Catatan</button>
+  <button type="button" class="nav-tab" data-page="sources">Referensi Harga</button>
 </nav>
 
 <main class="wrap">
   <div class="page-view active" id="page-dashboard">
+    <section class="page-intro" aria-label="Ringkasan halaman"><div><p class="eyebrow">COSMICLABS / FINANCE WORKSPACE</p><h2>Rencana Anggaran <span>2027</span></h2><p>Pantau komponen biaya, uji skenario, dan kelola asumsi RewangOS dalam satu ruang kerja.</p></div><span class="period-chip">JAN — DES 2027</span></section>
     <div class="metrics-grid">
       <div class="card">
         <div class="label">SUBTOTAL INTI</div>

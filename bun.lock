@@ -6,12 +6,10 @@
       "name": "rewang-budgetplan",
       "dependencies": {
         "@eslint/js": "^10.0.1",
-        "@firebase/eslint-plugin-security-rules": "^0.0.2",
         "@types/express": "^5.0.6",
         "@types/node": "^26.6.11",
         "eslint": "^10.16.0",
         "express": "^4.21.2",
-        "firebase": "^13.4.0",
         "globals": "^17.15.0",
         "tsx": "^4.23.15",
         "typescript": "~5.8.3",

@@ -233,9 +233,10 @@ function render(): void {
   el('t-active-badge').textContent = `[ ${c.aktif} ACTIVE_ITEMS ]`;
 
   const bars = el('bars');
+  const categoryTotal = c.sub + c.opt;
   bars.innerHTML = CATEGORIES.map((k) => {
     const v = c.cat[k] || 0;
-    const pct = c.sub ? (100 * v) / c.sub : 0;
+    const pct = categoryTotal ? (100 * v) / categoryTotal : 0;
     return `<div class="chart-row"><div class="chart-lbl"><span>${esc(k.toUpperCase())} (${pct.toFixed(1)}%)</span><strong>${fmtRp(v)}</strong></div><div class="chart-bar"><div class="chart-fill" style="width:${Math.min(100, pct)}%"></div></div></div>`;
   }).join('');
 
