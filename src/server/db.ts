@@ -1,15 +1,35 @@
 import crypto from 'node:crypto';
 import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from '../defaultData.js';
-import type { CategoryName, ItemKelompok, ItemPpn, ItemStatus, RabItem, RabState } from '../types';
+import type { CategoryName, ItemKelompok, ItemPpn, ItemStatus, RabItem, RabState } from '../types.js';
 
-const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, '');
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export class SupabaseConfigError extends Error {
+  constructor(message = 'Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.') {
+    super(message);
+    this.name = 'SupabaseConfigError';
+  }
+}
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(process.env.SUPABASE_URL?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+}
 
 function requireSupabaseConfig(): { url: string; key: string } {
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    throw new Error('Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.');
+  const rawUrl = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!rawUrl || !key) {
+    throw new SupabaseConfigError();
   }
-  return { url: SUPABASE_URL, key: SUPABASE_SERVICE_ROLE_KEY };
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new SupabaseConfigError('SUPABASE_URL tidak valid.');
+  }
+  const isLoopback = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
+    throw new SupabaseConfigError('SUPABASE_URL harus menggunakan protokol HTTPS.');
+  }
+  return { url: parsed.origin, key };
 }
 
 async function tableRequest<T>(
@@ -110,7 +130,7 @@ let seedPromise: Promise<void> | null = null;
 async function ensureSeeded(): Promise<void> {
   if (!seedPromise) {
     seedPromise = (async () => {
-      const settings = await tableRequest<SettingsRow[]>('rab_settings', 'select=id& id=eq.1'.replace(' ', ''));
+      const settings = await tableRequest<SettingsRow[]>('rab_settings', 'select=id&id=eq.1');
       if (!settings.length) {
         await tableRequest('rab_settings', 'on_conflict=id', {
           method: 'POST',
@@ -142,7 +162,22 @@ async function writeBaselineData(): Promise<void> {
   });
 }
 
+export function getBaselineRabState(): RabState {
+  const cloned = structuredClone(DEFAULT_DATA);
+  cloned.items = cloned.items.map((it) => ({
+    ...it,
+    id: sanitizeItemId(it.id || it.kode),
+    url_sumber: safeHttpUrl(it.url_sumber),
+    varian_terpilih: it.varian_terpilih ?? '',
+    opsi_varian: getVariantsForItem(it.kode, cloned.opsi_hosting)
+  }));
+  return cloned;
+}
+
 export async function getRabState(): Promise<RabState> {
+  if (!isSupabaseConfigured()) {
+    return getBaselineRabState();
+  }
   await ensureSeeded();
   const [settingsRows, rows] = await Promise.all([
     tableRequest<SettingsRow[]>('rab_settings', 'select=*&id=eq.1&limit=1'),
@@ -296,11 +331,15 @@ export async function resetToBaseline(): Promise<RabState> {
   return getRabState();
 }
 
-export async function getAuthStatusInfo(): Promise<{ claimed: boolean; envManaged: boolean }> {
-  if (process.env.ADMIN_PASSCODE?.trim()) return { claimed: true, envManaged: true };
+export async function getAuthStatusInfo(): Promise<{ claimed: boolean; envManaged: boolean; supabaseConfigured: boolean }> {
+  const envManaged = Boolean(process.env.ADMIN_PASSCODE?.trim());
+  if (!isSupabaseConfigured()) {
+    return { claimed: envManaged, envManaged, supabaseConfigured: false };
+  }
+  if (envManaged) return { claimed: true, envManaged: true, supabaseConfigured: true };
   await ensureSeeded();
   const rows = await tableRequest<{ id: number }[]>('app_auth', 'select=id&id=eq.1&limit=1');
-  return { claimed: rows.length > 0, envManaged: false };
+  return { claimed: rows.length > 0, envManaged: false, supabaseConfigured: true };
 }
 
 export async function claimInitialPasscode(passcode: string): Promise<boolean> {
@@ -334,12 +373,15 @@ export async function verifyPasscode(passcode: string): Promise<boolean> {
   return candidate.length === stored.length && crypto.timingSafeEqual(candidate, stored);
 }
 
-export async function getDbInfo(): Promise<{ dbPath: string; itemsCount: number; projectRef: string }> {
+export async function getDbInfo(): Promise<{ dbPath: string; itemsCount: number; projectRef: string | null; configured: boolean }> {
+  if (!isSupabaseConfigured()) {
+    return { dbPath: 'preview-baseline', itemsCount: DEFAULT_DATA.items.length, projectRef: null, configured: false };
+  }
   await ensureSeeded();
   const rows = await tableRequest<{ id: string }[]>('rab_items', 'select=id');
   const { url } = requireSupabaseConfig();
   const projectRef = new URL(url).hostname.split('.')[0];
-  return { dbPath: 'supabase-postgres', itemsCount: rows.length, projectRef };
+  return { dbPath: 'supabase-postgres', itemsCount: rows.length, projectRef, configured: true };
 }
 
 export type { RabItem };

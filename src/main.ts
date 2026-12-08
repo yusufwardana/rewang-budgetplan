@@ -1,10 +1,19 @@
-import { CATEGORIES, DEFAULT_DATA } from './defaultData';
+import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from './defaultData';
 import type { CategoryName, ItemKelompok, ItemPpn, RabItem, RabState } from './types';
 
 interface AuthStatus {
   claimed: boolean;
   envManaged: boolean;
   authenticated: boolean;
+  supabaseConfigured?: boolean;
+}
+
+function hydrateVariants(rab: RabState): RabState {
+  rab.items = rab.items.map((item) => ({
+    ...item,
+    opsi_varian: item.opsi_varian?.length ? item.opsi_varian : getVariantsForItem(item.kode, rab.opsi_hosting)
+  }));
+  return rab;
 }
 
 const fmtRp = (n: number): string =>
@@ -40,10 +49,10 @@ function writeStoredToken(token: string | null): void {
   }
 }
 
-let state: RabState = structuredClone(DEFAULT_DATA);
-let persistedState: RabState = structuredClone(DEFAULT_DATA);
+let state: RabState = hydrateVariants(structuredClone(DEFAULT_DATA));
+let persistedState: RabState = hydrateVariants(structuredClone(DEFAULT_DATA));
 let authToken: string | null = readStoredToken();
-let authStatus: AuthStatus = { claimed: false, envManaged: false, authenticated: false };
+let authStatus: AuthStatus = { claimed: false, envManaged: false, authenticated: false, supabaseConfigured: true };
 let isSaving = false;
 let isLocalSim = false;
 let isDirty = false;
@@ -52,6 +61,8 @@ const pendingMutations: Array<{ url: string; options: RequestInit }> = [];
 let pendingDeleteItemId: string | null = null;
 let pendingConfirmReset = false;
 let resetConfirmTimer: number | null = null;
+let pendingConfirmSimReset = false;
+let simResetConfirmTimer: number | null = null;
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -62,7 +73,7 @@ function el<T extends HTMLElement>(id: string): T {
 function showSavedMessage(text: string, isError = false): void {
   const m = el<HTMLDivElement>('saved-msg');
   m.textContent = text;
-  m.style.color = isError ? 'var(--danger)' : 'var(--accent)';
+  m.style.color = isError ? 'var(--danger)' : 'var(--green)';
   if (text && !isError) {
     window.setTimeout(() => {
       if (m.textContent === text) m.textContent = '';
@@ -84,30 +95,41 @@ function updateAuthUI(): void {
   const simBanner = el<HTMLDivElement>('sim-banner');
   const saveButton = el<HTMLButtonElement>('btn-save');
 
-  const unlocked = Boolean(authToken && authStatus.authenticated);
+  const supabaseReady = authStatus.supabaseConfigured !== false;
+  const unlocked = Boolean(supabaseReady && authToken && authStatus.authenticated);
   simBanner.hidden = !isDirty && !isLocalSim;
   saveButton.disabled = !unlocked || !isDirty || isSaving;
-  saveButton.textContent = isSaving ? 'MENYIMPAN…' : 'SIMPAN PERUBAHAN';
+  saveButton.textContent = isSaving ? 'Menyimpan…' : 'Simpan Perubahan';
+
+  if (!supabaseReady) {
+    badge.className = 'status pending';
+    badge.textContent = isLocalSim || isDirty ? 'Simulasi lokal' : 'Preview lokal';
+    desc.textContent =
+      'Supabase belum dikonfigurasi (isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY untuk simpan permanen). Simulasi lokal dan ekspor CSV/JSON aktif.';
+    form.style.display = 'none';
+    btnLock.style.display = 'none';
+    return;
+  }
 
   if (unlocked) {
     badge.className = isSaving ? 'status syncing' : 'status';
-    badge.textContent = isSaving ? '● UPDATING_DRAFT...' : '● SUPABASE_POSTGRES_CONNECTED';
-    desc.textContent = 'Mode edit aktif — perubahan hanya tersimpan setelah tombol Simpan ditekan.';
+    badge.textContent = isSaving ? 'Menyimpan draf…' : 'Terhubung ke Supabase';
+    desc.textContent = 'Mode edit aktif — perubahan tersimpan setelah tombol Simpan Perubahan ditekan.';
     form.style.display = 'none';
-    btnLock.style.display = 'inline-block';
+    btnLock.style.display = 'inline-flex';
   } else {
     badge.className = 'status pending';
-    badge.textContent = isLocalSim ? '● SIMULASI_LOKAL (BELUM DISIMPAN)' : '● SUPABASE_POSTGRES_READ_ONLY';
+    badge.textContent = isLocalSim ? 'Simulasi lokal (belum disimpan)' : 'Mode baca (Supabase)';
     form.style.display = 'flex';
     btnLock.style.display = 'none';
     if (!authStatus.claimed) {
-      desc.textContent = 'Buat passcode pertama kali (min. 4 karakter) untuk membuka simpan ke Supabase PostgreSQL.';
+      desc.textContent = 'Buat passcode pertama kali (min. 4 karakter) untuk membuka penyimpanan ke Supabase.';
       passInput.placeholder = 'Buat passcode baru…';
-      btnSubmit.textContent = 'SET_PASSCODE';
+      btnSubmit.textContent = 'Atur Passcode';
     } else {
-      desc.textContent = 'Masukkan passcode untuk menyimpan perubahan ke database Supabase PostgreSQL.';
+      desc.textContent = 'Masukkan passcode untuk menyimpan perubahan ke database Supabase.';
       passInput.placeholder = 'Passcode…';
-      btnSubmit.textContent = 'BUKA_EDIT';
+      btnSubmit.textContent = 'Buka Edit';
     }
   }
 }
@@ -179,13 +201,13 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
 function requireUnlocked(): boolean {
   if (authToken && authStatus.authenticated) return true;
   setAuthError('Buka mode edit dengan passcode untuk menyimpan perubahan.');
-  showSavedMessage('Mode baca — masukkan passcode di header untuk menyimpan ke Supabase PostgreSQL.', true);
+  showSavedMessage('Mode baca — masukkan passcode di panel aksi untuk menyimpan ke Supabase.', true);
   el<HTMLInputElement>('auth-passcode').focus();
   return false;
 }
 
 function isUnlocked(): boolean {
-  return Boolean(authToken && authStatus.authenticated);
+  return Boolean(authStatus.supabaseConfigured !== false && authToken && authStatus.authenticated);
 }
 
 function enterLocalSim(): void {
@@ -194,7 +216,12 @@ function enterLocalSim(): void {
   render();
   initControls();
   updateAuthUI();
-  showSavedMessage('Simulasi lokal — masukkan passcode di header untuk simpan ke Supabase PostgreSQL.', true);
+  showSavedMessage(
+    authStatus.supabaseConfigured === false
+      ? 'Simulasi lokal aktif — perubahan hanya berlaku di sesi browser saat ini.'
+      : 'Simulasi lokal — masukkan passcode di panel aksi untuk simpan ke Supabase.',
+    authStatus.supabaseConfigured !== false
+  );
 }
 
 async function runMutation(fn: () => Promise<RabState>): Promise<void> {
@@ -206,7 +233,7 @@ async function runMutation(fn: () => Promise<RabState>): Promise<void> {
     isDirty = true; isLocalSim = true;
     render();
     initControls();
-    showSavedMessage('DRAF BERUBAH. Tekan SIMPAN PERUBAHAN untuk menyimpan ke database.');
+    showSavedMessage('Draf berubah. Tekan Simpan Perubahan untuk menyimpan ke database.');
   } catch (err) {
     showSavedMessage(err instanceof Error ? err.message : 'Gagal memperbarui draf lokal.', true);
   } finally {
@@ -249,7 +276,7 @@ async function saveDraft(): Promise<void> {
     const fresh = await apiRequest<RabState>('/api/rab');
     state = fresh; persistedState = structuredClone(fresh); isDirty = false; isLocalSim = false;
     initControls(); render();
-    showSavedMessage('TERSIMPAN ke Supabase PostgreSQL.');
+    showSavedMessage('Tersimpan ke Supabase PostgreSQL.');
   } catch (err) {
     try {
       const latest = await apiRequest<RabState>('/api/rab');
@@ -291,7 +318,12 @@ async function reloadFromDb(): Promise<void> {
     updateAuthUI();
   } catch (err) {
     console.error(err);
-    showSavedMessage('Gagal memuat data dari server Supabase PostgreSQL.', true);
+    initControls();
+    render();
+    updateAuthUI();
+    showSavedMessage('Gagal memuat data dari server. Menampilkan data baseline lokal.', true);
+  } finally {
+    document.querySelector('main')?.removeAttribute('data-loading');
   }
 }
 
@@ -327,6 +359,94 @@ function calc() {
   return { sub, ppn, cont, total, opt, optPpn, grand: total + opt + optPpn, aktif, non, cat };
 }
 
+function renderCategoryTable(c: ReturnType<typeof calc>): void {
+  const categoryTotal = c.sub + c.opt;
+  let totalActiveItems = 0;
+  let totalAllItems = 0;
+  let totalPpn = 0;
+
+  const rowsHtml = CATEGORIES.map((k, idx) => {
+    const itemsInCat = state.items.filter((it) => it.kategori === k);
+    let activeCount = 0;
+    let inactiveCount = 0;
+    let intiAmt = 0;
+    let optAmt = 0;
+    let catPpn = 0;
+
+    for (const it of itemsInCat) {
+      const amt = rowAmt(it);
+      if (it.status === 'Aktif') {
+        activeCount++;
+        if (it.kelompok === 'Inti') intiAmt += amt;
+        else optAmt += amt;
+        if (it.ppn === 'Ya') catPpn += Math.round(amt * state.pengaturan.ppn);
+      } else {
+        inactiveCount++;
+      }
+    }
+
+    const subtotal = intiAmt + optAmt;
+    const pct = categoryTotal ? (100 * subtotal) / categoryTotal : 0;
+    totalActiveItems += activeCount;
+    totalAllItems += itemsInCat.length;
+    totalPpn += catPpn;
+
+    return `<tr>
+      <td><span class="pill ${activeCount > 0 ? 'active' : ''}">${activeCount > 0 ? 'Aktif' : 'Nonaktif'}</span></td>
+      <td><span class="row-code">K${idx + 1}</span><div class="row-sub">${activeCount > 0 ? 'Aktif' : 'Nonaktif'}</div></td>
+      <td><div style="font-weight:700">${esc(k)}</div><div class="row-sub">${activeCount} aktif · ${inactiveCount} nonaktif</div></td>
+      <td class="num">${activeCount} / ${itemsInCat.length}</td>
+      <td class="num">${fmtRp(intiAmt)}</td>
+      <td class="num">${fmtRp(optAmt)}</td>
+      <td class="num">${fmtRp(catPpn)}</td>
+      <td class="num"><strong>${fmtRp(subtotal)}</strong></td>
+      <td class="num"><div class="cat-share-cell"><div class="chart-bar"><div class="chart-fill" style="width:${Math.min(100, pct)}%"></div></div><span>${pct.toFixed(1)}%</span></div></td>
+    </tr>`;
+  }).join('');
+
+  el('cat-count-badge').textContent = `${CATEGORIES.length} kategori`;
+  el('cat-tbody').innerHTML = rowsHtml;
+  el('cat-foot-items').textContent = `${totalActiveItems} / ${totalAllItems}`;
+  el('cat-foot-inti').textContent = fmtRp(c.sub);
+  el('cat-foot-opt').textContent = fmtRp(c.opt);
+  el('cat-foot-ppn').textContent = fmtRp(totalPpn);
+  el('cat-foot-total').textContent = fmtRp(categoryTotal);
+  el('cat-foot-pct').textContent = categoryTotal > 0 ? '100.0%' : '0.0%';
+  el('cat-summary-note').textContent = `Contingency (${(state.pengaturan.contingency * 100).toFixed(0)}% × (inti + PPN inti)): ${fmtRp(c.cont)} · Total RAB Inti: ${fmtRp(c.total)} · Total Inti + Opsional: ${fmtRp(c.grand)}.`;
+}
+
+const DONUT_COLORS = ['#0e947c', '#e5532d', '#8c44e8', '#3b82f6', '#d97706'] as const;
+
+function renderOverviewDonut(c: ReturnType<typeof calc>): void {
+  const totalActive = c.sub + c.opt;
+  const radius = 64;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  const segments = CATEGORIES.map((k, idx) => {
+    const val = c.cat[k] || 0;
+    const pct = totalActive > 0 ? val / totalActive : 0;
+    const dashLen = pct * circumference;
+    const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+    const circle =
+      dashLen > 0
+        ? `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="${color}" stroke-width="24" stroke-dasharray="${dashLen.toFixed(2)} ${(circumference - dashLen).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" stroke-linecap="butt" />`
+        : '';
+    offset += dashLen;
+    return { k, val, pct: pct * 100, color, circle };
+  });
+
+  const track = `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="#dbe7e9" stroke-width="24" />`;
+  el('overview-donut').innerHTML = track + segments.map((s) => s.circle).join('');
+  el('donut-total').textContent = fmtRp(totalActive);
+  el('donut-legend').innerHTML = segments
+    .map(
+      (s) =>
+        `<div class="legend-stat"><span class="legend-bar" style="background:${s.color}"></span><span class="legend-val">${fmtRp(s.val)}</span><span class="legend-lbl">${esc(s.k)} · ${s.pct.toFixed(1)}%</span></div>`
+    )
+    .join('');
+}
+
 function render(): void {
   const c = calc();
   el('c-subtotal').textContent = fmtRp(c.sub);
@@ -337,16 +457,10 @@ function render(): void {
   el('c-total').textContent = fmtRp(c.total);
   el('c-opt').textContent = fmtRp(c.opt);
   el('c-grand').textContent = fmtRp(c.grand);
-  el('t-active-badge').textContent = `[ ${c.aktif} ACTIVE_ITEMS ]`;
+  el('t-active-badge').textContent = `${c.aktif} item aktif`;
 
-  const bars = el('bars');
-  const categoryTotal = c.sub + c.opt;
-  bars.innerHTML = CATEGORIES.map((k) => {
-    const v = c.cat[k] || 0;
-    const pct = categoryTotal ? (100 * v) / categoryTotal : 0;
-    return `<div class="chart-row"><div class="chart-lbl"><span>${esc(k.toUpperCase())} (${pct.toFixed(1)}%)</span><strong>${fmtRp(v)}</strong></div><div class="chart-bar"><div class="chart-fill" style="width:${Math.min(100, pct)}%"></div></div></div>`;
-  }).join('');
-
+  renderOverviewDonut(c);
+  renderCategoryTable(c);
   renderTable();
 }
 
@@ -403,21 +517,33 @@ function renderTable(): void {
         : '';
 
     html += `<tr>
-      <td><button type="button" class="btn btn-sm" data-act="toggle" data-i="${i}"><span class="pill ${it.status === 'Aktif' ? 'active' : ''}">${it.status === 'Aktif' ? 'ACTIVE' : 'INACTIVE'}</span></button></td>
+      <td><button type="button" class="btn btn-sm" data-act="toggle" data-i="${i}"><span class="pill ${it.status === 'Aktif' ? 'active' : ''}">${it.status === 'Aktif' ? 'Aktif' : 'Nonaktif'}</span></button></td>
       <td><span class="row-code">${esc(it.kode)}</span><div class="row-sub">${esc(it.kelompok)}</div></td>
-      <td><div style="font-weight:700">${esc(it.item)}${variantTag}</div>${variantBlock}<details><summary>DETAIL</summary>${esc(it.keterangan)}${variantDetail}<br>Pola: ${esc(it.pola_biaya)} · Basis: ${esc(it.basis_harga)}<br>${esc(it.sumber)}${href ? `<br><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">Sumber harga</a>` : ''}</details></td>
+      <td><div style="font-weight:700">${esc(it.item)}${variantTag}</div>${variantBlock}<details><summary>Detail</summary>${esc(it.keterangan)}${variantDetail}<br>Pola: ${esc(it.pola_biaya)} · Basis: ${esc(it.basis_harga)}<br>${esc(it.sumber)}${href ? `<br><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">Sumber harga</a>` : ''}</details></td>
       <td>${esc(it.kategori)}</td>
       <td class="num"><input class="vol" type="number" min="0" step="any" value="${it.volume}" data-act="vol" data-i="${i}"></td>
       <td>${esc(it.satuan)}</td>
       <td class="num"><input type="number" min="0" step="any" value="${it.harga_satuan}" data-act="harga" data-i="${i}"></td>
-      <td class="num"><strong>${fmtRp(amt)}</strong></td>
+      <td class="num"><span class="amount-chip">${fmtRp(amt)}</span></td>
       <td><button type="button" class="btn btn-sm" data-act="ppn" data-i="${i}">${esc(it.ppn)}</button></td>
       <td><button type="button" class="btn btn-sm btn-danger" data-act="del" data-i="${i}">Hapus</button></td></tr>`;
   });
 
   tb.innerHTML = html;
   el('t-foot').textContent = fmtRp(shownAmt);
-  el('t-empty').textContent = shown ? `${shown} item tampil.` : 'Tidak ada item yang cocok dengan filter.';
+  const emptyEl = el('t-empty');
+  if (shown > 0) {
+    emptyEl.textContent = `Menampilkan ${shown} dari ${state.items.length} item.`;
+  } else {
+    emptyEl.innerHTML =
+      '<span>Tidak ada item yang cocok dengan filter saat ini.</span> <button type="button" class="btn btn-sm" id="btn-clear-filters" style="margin-left:8px">Reset Filter</button>';
+    document.getElementById('btn-clear-filters')?.addEventListener('click', () => {
+      el<HTMLInputElement>('f-search').value = '';
+      el<HTMLSelectElement>('f-cat').value = '';
+      el<HTMLSelectElement>('f-kel').value = '';
+      render();
+    });
+  }
 }
 
 function updateHostingInfo(): void {
@@ -513,7 +639,7 @@ el<HTMLFormElement>('auth-form').addEventListener('submit', async (e) => {
     isLocalSim = false;
     updateAuthUI();
     await reloadFromDb();
-    showSavedMessage('EDIT_MODE_UNLOCKED // SUPABASE_READY');
+    showSavedMessage('Mode edit aktif.');
   } catch (err) {
     setAuthError(err instanceof Error ? err.message : 'Gagal membuka mode edit.');
   }
@@ -525,11 +651,24 @@ el<HTMLButtonElement>('btn-logout').addEventListener('click', () => {
   authStatus.authenticated = false;
   setAuthError('');
   updateAuthUI();
-  showSavedMessage('EDIT_MODE_LOCKED');
+  showSavedMessage('Mode edit dikunci.');
 });
 
 el<HTMLButtonElement>('btn-sim-reset').addEventListener('click', () => {
-  if (isDirty && !window.confirm('Buang semua perubahan draf yang belum disimpan dan muat ulang data Supabase?')) return;
+  const btn = el<HTMLButtonElement>('btn-sim-reset');
+  if (isDirty && !pendingConfirmSimReset) {
+    pendingConfirmSimReset = true;
+    btn.textContent = 'Konfirmasi Muat Ulang?';
+    if (simResetConfirmTimer !== null) window.clearTimeout(simResetConfirmTimer);
+    simResetConfirmTimer = window.setTimeout(() => {
+      pendingConfirmSimReset = false;
+      btn.textContent = 'Muat Ulang dari Server';
+    }, 3500);
+    return;
+  }
+  pendingConfirmSimReset = false;
+  if (simResetConfirmTimer !== null) window.clearTimeout(simResetConfirmTimer);
+  btn.textContent = 'Muat Ulang dari Server';
   pendingMutations.length = 0;
   isDirty = false;
   isLocalSim = false;
@@ -671,7 +810,7 @@ el('tbody').addEventListener('click', (e) => {
       })
     );
   } else if (act === 'del') {
-    if (!requireUnlocked()) return;
+    if (authStatus.supabaseConfigured !== false && !requireUnlocked()) return;
     openDeleteModal(it);
   }
 });
@@ -679,7 +818,9 @@ el('tbody').addEventListener('click', (e) => {
 function openDeleteModal(it: RabItem): void {
   pendingDeleteItemId = it.id;
   el('del-modal-desc').textContent =
-    `Anda yakin ingin menghapus item [${it.kode}] "${it.item}" (${fmtRp(it.volume * it.harga_satuan)})? Tindakan ini akan langsung menghapus data dari database Supabase PostgreSQL.`;
+    authStatus.supabaseConfigured === false
+      ? `Anda yakin ingin menghapus item [${it.kode}] "${it.item}" (${fmtRp(it.volume * it.harga_satuan)}) dari simulasi lokal?`
+      : `Anda yakin ingin menghapus item [${it.kode}] "${it.item}" (${fmtRp(it.volume * it.harga_satuan)})? Tindakan ini akan langsung menghapus data dari database Supabase PostgreSQL.`;
   const modal = el<HTMLDivElement>('del-modal');
   modal.hidden = false;
   el<HTMLButtonElement>('btn-del-cancel').focus();
@@ -707,7 +848,16 @@ document.addEventListener('keydown', (e) => {
 el<HTMLButtonElement>('btn-del-confirm').addEventListener('click', () => {
   const id = pendingDeleteItemId;
   closeDeleteModal();
-  if (!id || !requireUnlocked()) return;
+  if (!id) return;
+  if (!isUnlocked()) {
+    if (authStatus.supabaseConfigured !== false) {
+      requireUnlocked();
+      return;
+    }
+    state.items = state.items.filter((item) => item.id !== id);
+    enterLocalSim();
+    return;
+  }
   void runMutation(() =>
     apiRequest<RabState>(`/api/rab/items/${encodeURIComponent(id)}`, {
       method: 'DELETE'
@@ -803,7 +953,7 @@ el('tbody').addEventListener('change', (e) => {
 
 el('btn-add').addEventListener('click', () => {
   const errEl = el('add-error');
-  if (!requireUnlocked()) return;
+  if (authStatus.supabaseConfigured !== false && !requireUnlocked()) return;
 
   const kode = el<HTMLInputElement>('n-kode').value.trim();
   const item = el<HTMLInputElement>('n-item').value.trim();
@@ -834,6 +984,12 @@ el('btn-add').addEventListener('click', () => {
   el<HTMLInputElement>('n-kode').value = '';
   el<HTMLInputElement>('n-item').value = '';
   el<HTMLInputElement>('n-harga').value = '';
+
+  if (!isUnlocked()) {
+    state.items.push({ ...payload, id: `local-${crypto.randomUUID()}`, opsi_varian: [] });
+    enterLocalSim();
+    return;
+  }
 
   void runMutation(() =>
     apiRequest<RabState>('/api/rab/items', {
@@ -905,22 +1061,33 @@ el('btn-json').addEventListener('click', () => {
 });
 
 el('btn-reset').addEventListener('click', () => {
-  if (!requireUnlocked()) return;
+  if (authStatus.supabaseConfigured !== false && !requireUnlocked()) return;
   const btn = el<HTMLButtonElement>('btn-reset');
   if (!pendingConfirmReset) {
     pendingConfirmReset = true;
-    btn.textContent = 'KONFIRMASI_RESET?';
+    btn.textContent = 'Konfirmasi Reset?';
     if (resetConfirmTimer !== null) window.clearTimeout(resetConfirmTimer);
     resetConfirmTimer = window.setTimeout(() => {
       pendingConfirmReset = false;
-      btn.textContent = 'RESET_DATA_EXCEL';
+      btn.textContent = 'Reset ke data Excel';
     }, 3500);
     return;
   }
 
   pendingConfirmReset = false;
   if (resetConfirmTimer !== null) window.clearTimeout(resetConfirmTimer);
-  btn.textContent = 'RESET_DATA_EXCEL';
+  btn.textContent = 'Reset ke data Excel';
+
+  if (!isUnlocked()) {
+    state = hydrateVariants(structuredClone(DEFAULT_DATA));
+    isDirty = false;
+    isLocalSim = false;
+    initControls();
+    render();
+    updateAuthUI();
+    showSavedMessage('Simulasi lokal direset ke data baseline Excel.');
+    return;
+  }
 
   void runMutation(() =>
     apiRequest<RabState>('/api/rab/reset', {

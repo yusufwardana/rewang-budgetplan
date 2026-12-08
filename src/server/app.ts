@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import express, { type NextFunction, type Request, type Response, type RequestHandler } from 'express';
 import {
   claimInitialPasscode, createItem, deleteItem, getAuthStatusInfo, getDbInfo, getRabState,
-  patchItem, resetToBaseline, updateHosting, updateSettings, verifyPasscode
+  patchItem, resetToBaseline, SupabaseConfigError, updateHosting, updateSettings, verifyPasscode
 } from './db.js';
 
 const SESSION_SECRET = process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
@@ -44,7 +44,26 @@ apiApp.use(express.json({ limit: '256kb' }));
 
 apiApp.get('/api/health', asyncRoute(async (_req, res) => {
   const info = await getDbInfo();
-  res.json({ ok: true, storage: 'supabase-postgres', projectRef: info.projectRef, itemsCount: info.itemsCount, ephemeralWarning: false });
+  if (!info.configured) {
+    res.json({
+      ok: true,
+      storage: 'preview-baseline',
+      projectRef: null,
+      itemsCount: info.itemsCount,
+      ephemeralWarning: true,
+      supabaseConfigured: false,
+      message: 'Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.'
+    });
+    return;
+  }
+  res.json({
+    ok: true,
+    storage: 'supabase-postgres',
+    projectRef: info.projectRef,
+    itemsCount: info.itemsCount,
+    ephemeralWarning: false,
+    supabaseConfigured: true
+  });
 }));
 
 apiApp.get('/api/auth/status', asyncRoute(async (req, res) => {
@@ -119,6 +138,10 @@ apiApp.post('/api/rab/reset', requireAuth, asyncRoute(async (_req, res) => {
 
 apiApp.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   void next;
+  if (err instanceof SupabaseConfigError) {
+    res.status(503).json({ error: err.message });
+    return;
+  }
   console.error('API Error:', err);
   res.status(500).json({ error: 'Terjadi kesalahan pada server.' });
 });

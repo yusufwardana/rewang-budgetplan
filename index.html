@@ -7,331 +7,772 @@
 <meta name="description" content="RewangOS Budget Plan 2027. Dashboard perencanaan anggaran, simulasi biaya, dan referensi vendor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #f4f6fb;
-  --ink: #0f172a;
-  --accent: #ea580c;
-  --accent-soft: #fff4ea;
-  --panel: #ffffff;
-  --line: #e6eaf0;
-  --muted: #64748b;
-  --green: #059669;
+  color-scheme: light;
+  /* Extracted Palette from Reference */
+  --outer-bg: #c6dadd;
+  --rail-bg: #1b2128;
+  --rail-surface: #262e38;
+  --rail-border: rgba(255, 255, 255, 0.1);
+  --rail-ink: #f8fafc;
+  --rail-muted: #94a3b8;
+
+  --canvas-left: #f3f7f8;
+  --canvas-right: #e1ecee;
+  --surface: #ffffff;
+  --surface-frosted: rgba(255, 255, 255, 0.78);
+  --surface-subtle: #e9f1f2;
+
+  --ink: #141920;
+  --muted: #4b5563;
+  --subtle: #6b7280;
+  --line: rgba(20, 25, 32, 0.08);
+  --line-strong: rgba(20, 25, 32, 0.15);
+
+  /* Signature Multi-Accent Palette */
+  --coral: #e5532d;
+  --coral-soft: #fff1ed;
+  --teal: #0e947c;
+  --teal-hover: #0b7a66;
+  --teal-soft: #e6f7f4;
+  --violet: #8c44e8;
+  --violet-soft: #f4edff;
+  --amber: #d97706;
+  --slate-blue: #3b82f6;
+
+  --accent: var(--teal);
+  --accent-hover: var(--teal-hover);
+  --green: #0f8a5f;
+  --green-soft: #e8f8f1;
   --warn: #b45309;
+  --warn-soft: #fef6e6;
+  --warn-border: #f6d58e;
   --danger: #dc2626;
-  --shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px -12px rgba(15,23,42,.18);
-  --radius: 14px;
-  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --danger-hover: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+
+  --radius-shell: 24px;
+  --radius-card: 18px;
+  --radius-ctrl: 10px;
+  --radius-sm: 8px;
+  --shadow-shell: 0 28px 64px -20px rgba(15, 23, 42, 0.24), 0 4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 2px 10px -2px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-* { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
+  min-height: 100dvh;
+  padding: 20px;
   font-family: var(--font-sans);
-  font-size: 14.5px;
-  line-height: 1.6;
-  background: radial-gradient(1200px 400px at 20% -10%, #fff7ed 0%, transparent 60%), radial-gradient(1000px 380px at 95% 0%, #e0f2fe 0%, transparent 55%), var(--bg);
+  font-size: 14px;
+  line-height: 1.55;
+  background: radial-gradient(circle at 12% 10%, #d8e7e9 0%, #c6dadd 48%, #b3cad0 100%);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-/* === Light clean presentation theme (founder-ready) === */
-header.wrap { background: rgba(255,255,255,.86); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 50; border-bottom: 1px solid var(--line); }
-.header-title-line h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; }
-.draft-badge { background: var(--accent-soft); border-radius: 999px; padding: 3px 10px; }
-.card { border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); }
-.card-accent { border: 1.5px solid var(--accent); background: linear-gradient(180deg, #fff 0%, var(--accent-soft) 100%); }
-.val { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; }
-.nav-tabs { background: transparent; border-bottom: 1px solid var(--line); gap: .6rem; }
-.nav-tab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .55rem 1.1rem; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
-.nav-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-table thead th { background: #f8fafc; position: sticky; top: 0; }
-table tbody tr:hover td { background: #fff7ed; }
-button, .btn { border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
-.btn-primary { background: var(--accent); border-color: var(--accent); box-shadow: 0 6px 16px -6px rgba(234,88,12,.5); }
-input, select, textarea { background: #fff; border-radius: 10px; }
-.pill.active { background: var(--accent-soft); border-radius: 999px; }
-.chart-bar { background: #eef2f7; border-radius: 999px; }
 
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--teal-hover); text-decoration: none; font-weight: 500; }
 a:hover { text-decoration: underline; }
 
 h1, h2, h3 {
-  font-weight: 600;
-  letter-spacing: -0.02em;
   margin-top: 0;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
 }
 
-.wrap {
-  max-width: 1280px;
+/* Unified Framed App Shell */
+.app-shell {
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 1.5rem 2rem;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: calc(100dvh - 40px);
+  border-radius: var(--radius-shell);
+  background: var(--canvas-right);
+  box-shadow: var(--shadow-shell);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  overflow: hidden;
 }
 
-header.wrap {
-  border-bottom: 1px solid var(--line);
-  padding: 0.9rem 2rem;
-}
-
-.header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.header-brand {
+/* Dark Left Navigation & Action Rail */
+.sidebar-nav {
+  background: var(--rail-bg);
+  color: var(--rail-ink);
+  padding: 22px 16px;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 20px;
+  border-right: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 6px;
+}
+
+.rail-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--rail-bg);
+  display: inline-grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.rail-brand-text {
   min-width: 0;
 }
 
-.header-title-line {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+.rail-brand-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rail-ink);
+  line-height: 1.2;
 }
 
-.header-title-line h1 {
-  margin: 0;
-  font-size: 1.35rem;
-  line-height: 1.15;
+.rail-brand-sub {
+  font-size: 11.5px;
+  color: var(--rail-muted);
 }
 
-.header-right {
+.sidebar-links {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
+  gap: 6px;
+}
+
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #cbd5e1;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.nav-tab svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.nav-tab:hover {
+  background: var(--rail-surface);
+  color: #ffffff;
+}
+
+.nav-tab.active {
+  background: #ffffff;
+  color: var(--rail-bg);
+  font-weight: 700;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.35);
+}
+
+.nav-tab.active svg {
+  opacity: 1;
+}
+
+/* Dark Rail Action & Export Dock */
+.sidebar-actions {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--rail-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar-actions .label {
+  color: var(--rail-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 0;
+}
+
+.rail-status-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--rail-surface);
+  border: 1px solid var(--rail-border);
 }
 
 .status {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--green);
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #34d399;
 }
 
-.status.pending { color: var(--warn); }
+.status.pending { color: #fbbf24; }
 .status.syncing { color: #60a5fa; }
 
-.draft-badge {
-  color: var(--accent);
-  font-weight: 600;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  border: 1px solid rgba(255, 69, 0, 0.4);
-  padding: 1px 6px;
-}
-
 .auth-hint {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.auth-form {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.auth-form input {
-  width: 145px;
-  padding: 0.36rem 0.55rem;
-  font-size: 0.78rem;
-}
-
-.auth-err {
-  font-size: 0.74rem;
-  color: var(--danger);
-  font-weight: 500;
-}
-
-.auth-err:empty {
-  display: none;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--rail-muted);
 }
 
 .header-actions {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
-.nav-tabs {
+.auth-form {
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-actions input {
+  background: var(--rail-surface);
+  border: 1px solid var(--rail-border);
+  color: var(--rail-ink);
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: var(--radius-ctrl);
+  font-size: 12.5px;
+}
+
+.sidebar-actions input::placeholder {
+  color: #7c8b9e;
+}
+
+.export-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sidebar-actions button {
+  width: 100%;
+  min-height: 38px;
+  font-size: 12.5px;
+}
+
+.sidebar-actions .btn-ghost-rail {
+  background: var(--rail-surface);
+  border-color: var(--rail-border);
+  color: var(--rail-ink);
+}
+
+.sidebar-actions .btn-ghost-rail:hover:not(:disabled) {
+  background: #313b47;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.auth-err {
+  font-size: 12px;
+  color: #fca5a5;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.auth-err:empty { display: none; }
+
+.saved-msg {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #6ee7b7;
+}
+
+.saved-msg:empty { display: none; }
+
+/* Main Workspace Column */
+.shell-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--canvas-right);
+}
+
+header.workspace-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 28px 16px;
+  background: var(--canvas-left);
   border-bottom: 1px solid var(--line);
-  padding: 0.75rem 2rem 0;
-  background: var(--bg);
 }
 
-.nav-tab {
-  background: transparent;
-  border: 1px solid var(--line);
-  border-bottom: none;
-  color: var(--muted);
-  padding: 0.5rem 1rem;
-  font-size: 0.75rem;
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  cursor: pointer;
-  border-top-left-radius: 3px;
-  border-top-right-radius: 3px;
+.workspace-bar h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
 
-.nav-tab:hover {
-  color: var(--ink);
-  border-color: var(--accent);
+.workspace-bar-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--subtle);
 }
 
-.nav-tab.active {
-  background: var(--panel);
-  color: var(--accent);
-  border-color: var(--accent);
+.workspace-bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
   font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
-.page-view {
-  display: none;
+main.wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 22px 28px 28px;
+  flex: 1;
 }
+
+/* Page Views & Intro */
+.page-view { display: none; }
 
 .page-view.active {
   display: block;
+  animation: pageIn 160ms var(--ease);
 }
 
-.header-actions button {
-  padding: 0.38rem 0.72rem;
-  font-size: 0.75rem;
+@keyframes pageIn {
+  from { opacity: 0.72; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.metrics-grid {
+.page-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.page-intro h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.page-intro h2 span { color: var(--teal); }
+
+.page-intro p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.page-period {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Reference-Inspired Two-Panel Top Summary Band */
+.taste-overview-band {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1rem;
+  grid-template-columns: minmax(320px, 1.05fr) minmax(340px, 1.25fr);
+  gap: 18px;
+  margin-bottom: 18px;
+  align-items: stretch;
 }
 
-.metrics-sub-grid {
+.panel-alabaster {
+  background: var(--canvas-left);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-frosted {
+  background: var(--surface-frosted);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hero-balance-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hero-balance-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--subtle);
+}
+
+.hero-balance-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.65rem, 2.6vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.hero-balance-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Signature 3 Vibrant Color Summary Tiles */
+.action-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.color-tile {
+  border-radius: 16px;
+  padding: 14px 12px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 98px;
+  box-shadow: 0 10px 20px -10px rgba(15, 23, 42, 0.25);
+}
+
+.color-tile.coral { background: var(--coral); }
+.color-tile.teal { background: var(--teal); }
+.color-tile.violet { background: var(--violet); }
+
+.color-tile-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.92;
+  line-height: 1.3;
+}
+
+.color-tile-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.color-tile-sub {
+  font-size: 11px;
+  opacity: 0.88;
+}
+
+/* Donut Income-Style Breakdown Card */
+.donut-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.donut-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.donut-body {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.donut-wrap {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+
+.donut-svg {
+  width: 176px;
+  height: 176px;
+  transform: rotate(-90deg);
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  pointer-events: none;
+}
+
+.donut-center-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.donut-center-lbl {
+  font-size: 11px;
+  color: var(--subtle);
+  margin-top: 2px;
+}
+
+.donut-legend-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.75rem;
+  gap: 12px 14px;
 }
 
-.grid-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 1.75rem;
-  align-items: start;
+.legend-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
+.legend-bar {
+  width: 28px;
+  height: 4px;
+  border-radius: 999px;
+  margin-bottom: 2px;
+}
+
+.legend-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.legend-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.donut-foot-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+/* Structural Loading Skeleton */
+main[data-loading="true"] .hero-balance-val,
+main[data-loading="true"] .color-tile-val,
+main[data-loading="true"] .val {
+  color: transparent;
+  background: rgba(20, 25, 32, 0.08);
+  border-radius: 6px;
+  user-select: none;
+}
+
+main[data-loading="true"] .color-tile .color-tile-val {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Generic Cards, Tables & Controls */
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 18px;
 }
 
 .card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 1.35rem;
-  border-radius: 4px;
+  background: var(--surface-frosted);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
 }
 
-.card-accent {
-  border-color: var(--accent);
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
 }
 
 .val {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.35rem;
-  font-weight: 600;
-}
-
-.sub-val {
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin-top: 0.25rem;
-}
-
-.label {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  margin-bottom: 0.45rem;
-  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .card-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
 .card-head h2 {
   margin: 0;
-  font-size: 1rem;
-  letter-spacing: 0.02em;
+  font-size: 16px;
+  font-weight: 700;
 }
 
-.badge-mono {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--accent);
+.badge-meta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
 }
 
 .toolbar {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
   align-items: end;
 }
 
+.sim-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-ctrl);
+  color: var(--warn);
+  font-size: 13px;
+}
+
+.sim-banner[hidden] { display: none; }
+
+/* Tables styled after reference Transactions list */
 .table-wrap {
   overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
 table {
   width: 100%;
+  min-width: 960px;
   border-collapse: collapse;
-  margin-top: 0.5rem;
-  font-size: 0.84rem;
-  min-width: 780px;
+  font-size: 13px;
 }
 
 th {
   text-align: left;
+  background: var(--canvas-left);
   border-bottom: 1px solid var(--line);
-  padding: 0.65rem 0.5rem;
+  padding: 12px 10px;
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 td {
   border-bottom: 1px solid var(--line);
-  padding: 0.65rem 0.5rem;
+  padding: 12px 10px;
   vertical-align: top;
 }
 
+tbody tr:hover td {
+  background: #f6fafb;
+}
+
+tbody tr:last-child td { border-bottom: 0; }
+
 tfoot td {
-  font-weight: 600;
-  border-bottom: none;
-  padding-top: 0.85rem;
+  background: var(--canvas-left);
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  font-weight: 700;
+  padding: 12px 10px;
 }
 
 th.num, td.num {
@@ -341,769 +782,723 @@ th.num, td.num {
   white-space: nowrap;
 }
 
-td input {
-  width: 112px;
-  padding: 0.35rem 0.45rem;
+.amount-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--canvas-left);
+  border: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-td input.vol {
-  width: 68px;
+td input {
+  width: 118px;
+  min-height: 36px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-align: right;
+  border-radius: var(--radius-sm);
 }
+
+td input.vol { width: 68px; }
 
 td select.variant-sel {
-  margin-top: 0.38rem;
-  padding: 0.28rem 0.45rem;
-  font-size: 0.75rem;
-  font-family: var(--font-sans);
-  color: var(--ink);
-  background: #09090b;
-  border: 1px solid var(--line);
+  margin-top: 6px;
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 12.5px;
   max-width: 340px;
+  border-radius: var(--radius-sm);
 }
 
 .variant-meta {
   font-family: var(--font-mono);
-  font-size: 0.69rem;
-  color: var(--muted);
-  margin-top: 0.22rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--subtle);
+  margin-top: 4px;
 }
 
 .variant-tag {
   display: inline-block;
-  margin-left: 0.4rem;
-  padding: 1px 6px;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 500;
-  color: var(--accent);
-  border: 1px solid rgba(255, 69, 0, 0.4);
-  vertical-align: middle;
+  margin-left: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--teal-hover);
 }
 
-.variant-tag.custom {
-  color: var(--warn);
-  border-color: rgba(251, 191, 36, 0.45);
-}
-
-.sim-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 0.6rem 0.85rem;
-  margin-bottom: 0.75rem;
-  background: rgba(251, 191, 36, 0.08);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  color: var(--warn);
-  font-size: 0.78rem;
-}
-
-.sim-banner[hidden] {
-  display: none;
-}
+.variant-tag.custom { color: var(--coral); }
 
 .row-code {
   font-family: var(--font-mono);
-  color: var(--accent);
+  font-size: 12.5px;
   font-weight: 600;
+  color: var(--teal-hover);
 }
 
 .row-sub {
-  font-size: 0.74rem;
-  color: var(--muted);
+  font-size: 11.5px;
+  color: var(--subtle);
+  margin-top: 2px;
 }
 
 details {
-  margin-top: 0.3rem;
-  font-size: 0.78rem;
+  margin-top: 6px;
+  font-size: 12.5px;
   color: var(--muted);
+  line-height: 1.5;
 }
 
 details summary {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  color: var(--accent);
+  color: var(--teal-hover);
   user-select: none;
 }
 
+.cat-share-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.chart-bar {
+  width: 76px;
+  height: 7px;
+  background: var(--surface-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.chart-fill {
+  height: 100%;
+  background: var(--teal);
+  border-radius: 999px;
+}
+
+.table-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+/* Inputs & Buttons */
 button, .btn {
-  background: transparent;
-  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-ctrl);
   color: var(--ink);
-  padding: 0.48rem 0.9rem;
-  cursor: pointer;
   font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 500;
-  border-radius: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
   white-space: nowrap;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
 }
 
 button:hover:not(:disabled), .btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  background: var(--canvas-left);
+  border-color: rgba(20, 25, 32, 0.28);
 }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+button:disabled { opacity: 0.48; cursor: not-allowed; }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--teal);
+  border-color: var(--teal);
   color: #ffffff;
-  font-weight: 600;
 }
 
 .btn-primary:hover:not(:disabled) {
-  opacity: 0.92;
+  background: var(--teal-hover);
+  border-color: var(--teal-hover);
 }
 
 .btn-danger {
   color: var(--danger);
-  border-color: rgba(248, 113, 113, 0.35);
+  border-color: var(--danger-border);
+  background: var(--surface);
 }
 
 .btn-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
   border-color: var(--danger);
 }
 
+.btn-danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+
 .btn-sm {
-  padding: 0.28rem 0.55rem;
-  font-size: 0.72rem;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
 }
 
 .pill {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  padding: 2px 6px;
-  border: 1px solid var(--line);
-  color: var(--muted);
   display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
-.pill.active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
+.pill.active { color: var(--green); }
 
 input, select, textarea {
-  background: #000000;
-  border: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-ctrl);
   color: var(--ink);
-  padding: 0.5rem 0.6rem;
+  min-height: 40px;
+  padding: 8px 12px;
   width: 100%;
   font-family: var(--font-sans);
-  font-size: 0.84rem;
-  border-radius: 2px;
+  font-size: 13.5px;
+  transition: border-color 150ms var(--ease);
 }
 
-input[type=number] {
+input[type="number"] {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--accent);
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
 }
 
-.field {
-  margin-bottom: 0.9rem;
-}
+.field { margin-bottom: 14px; }
 
 .field label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--muted);
-  margin-bottom: 0.35rem;
+  margin-bottom: 6px;
 }
 
 .muted-note {
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: 12.5px;
+  color: var(--subtle);
   line-height: 1.5;
-  margin-top: 0.45rem;
-}
-
-.saved-msg {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--green);
-  min-height: 1.1rem;
-  margin-top: 0.5rem;
+  margin-top: 6px;
 }
 
 .err-msg {
-  font-size: 0.78rem;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--danger);
-  margin-top: 0.45rem;
-  min-height: 1.1rem;
+  margin-top: 8px;
 }
 
-.chart-row {
-  margin-bottom: 0.85rem;
-}
-
-.chart-lbl {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.76rem;
-  color: var(--muted);
-  margin-bottom: 0.3rem;
-}
-
-.chart-lbl strong {
-  font-family: var(--font-mono);
-  color: var(--ink);
-}
-
-.chart-bar {
-  height: 6px;
-  background: #000000;
-  border: 1px solid var(--line);
-  overflow: hidden;
-}
-
-.chart-fill {
-  height: 100%;
-  background: var(--accent);
-}
+.err-msg:empty { display: none; }
 
 .add-grid {
   display: grid;
-  grid-template-columns: minmax(75px, 1fr) minmax(180px, 2fr) minmax(130px, 1.2fr) minmax(95px, 1fr) minmax(75px, 0.8fr) minmax(85px, 1fr) minmax(110px, 1.2fr) minmax(90px, 1fr) auto;
-  gap: 0.55rem;
+  grid-template-columns: minmax(76px, 0.8fr) minmax(180px, 2fr) minmax(140px, 1.3fr) minmax(96px, 1fr) minmax(74px, 0.7fr) minmax(85px, 0.9fr) minmax(115px, 1.2fr) minmax(88px, 0.9fr) auto;
+  gap: 10px;
   align-items: end;
-}
-
-@media (max-width: 1280px) {
-  .add-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .add-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .actions-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 0.85rem;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
 .notes-list {
   margin: 0;
-  padding-left: 1.15rem;
-  font-size: 0.82rem;
+  padding-left: 20px;
+  font-size: 14px;
   color: var(--muted);
-  line-height: 1.6;
+  line-height: 1.7;
+  max-width: 72ch;
 }
 
-.notes-list li {
-  margin-bottom: 0.45rem;
-}
+.notes-list li { margin-bottom: 10px; }
 
 footer {
   border-top: 1px solid var(--line);
-  padding-top: 1.5rem;
-  margin-top: 2rem;
-  color: var(--muted);
-  font-size: 0.8rem;
+  padding-top: 18px;
+  margin-top: 24px;
+  color: var(--subtle);
+  font-size: 12.5px;
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
+/* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 16px;
   z-index: 1000;
 }
 
-.modal-backdrop[hidden] {
-  display: none;
-}
+.modal-backdrop[hidden] { display: none; }
 
 .modal-dialog {
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 2px solid var(--danger);
-  border-radius: 4px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-modal);
   max-width: 440px;
   width: 100%;
-  padding: 1.5rem;
+  padding: 24px;
 }
 
-.modal-dialog h3 {
-  margin: 0 0 0.65rem;
-  font-size: 1.05rem;
+.modal-dialog h3 { margin: 0 0 8px; font-size: 17px; }
+.modal-desc { margin: 0 0 20px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* Responsive Breakpoints */
+@media (max-width: 1280px) {
+  .add-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.modal-desc {
-  margin: 0 0 1.25rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-  line-height: 1.55;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.65rem;
-}
-
-.btn-danger-solid {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #111113;
-  font-weight: 600;
-}
-
-@media (max-width: 1080px) {
-  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid-main { grid-template-columns: 1fr; }
-  .add-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .header-right { align-items: flex-start; }
-}
-
-@media (max-width: 640px) {
-  .wrap { padding: 1rem; }
-  .metrics-grid, .metrics-sub-grid, .toolbar, .add-grid { grid-template-columns: 1fr; }
-}
-
-/* RewangOS SaaS Light UI v2 */
-:root {
-  color-scheme: light;
-  --bg:#f6f8fc; --ink:#172033; --accent:#2563eb; --accent-soft:#eff6ff;
-  --panel:#fff; --line:#e5eaf2; --muted:#667085; --green:#15803d;
-  --warn:#b45309; --danger:#dc2626; --radius:16px;
-  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.045);
-}
-body { background:var(--bg); color:var(--ink); font-size:14px; }
-.wrap { max-width:1440px; padding:24px 32px; }
-header.wrap { padding:14px 32px; background:rgba(255,255,255,.94); box-shadow:0 1px 0 var(--line); }
-.header-title-line h1 { font-size:20px; letter-spacing:-.04em; color:#101828; }
-.header-title-line h1::before { content:"R"; display:inline-grid; place-items:center; width:30px; height:30px; margin-right:10px; border-radius:9px; color:#fff; background:#2563eb; font-size:16px; vertical-align:middle; }
-.draft-badge { font:600 11px var(--font-sans); color:#92400e; background:#fffaeb; border:1px solid #fedf89; padding:4px 9px; }
-.status { font:500 11px var(--font-sans); }
-.auth-hint { font-size:12px; }
-.header-row { align-items:center; }
-.header-right { flex-direction:row; align-items:center; gap:12px; }
-.header-actions { gap:8px; }
-button,.btn { border-radius:9px; padding:9px 13px; background:#fff; border-color:#d0d5dd; box-shadow:none; font-size:13px; transition:background .15s,border-color .15s,transform .15s; }
-button:hover:not(:disabled),.btn:hover:not(:disabled) { border-color:#98a2b3; background:#f9fafb; }
-.btn-primary { background:#2563eb; border-color:#2563eb; color:white; box-shadow:0 1px 2px rgba(16,24,40,.12); }
-.btn-primary:hover:not(:disabled) { background:#1d4ed8; border-color:#1d4ed8; }
-.btn-danger { border-color:#fecdca; color:#b42318; }
-.nav-tabs { position:sticky; top:0; z-index:40; padding:10px 32px; background:rgba(246,248,252,.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); gap:8px; }
-.nav-tab { border:1px solid transparent; border-radius:9px; padding:9px 14px; color:#667085; background:transparent; font:600 13px var(--font-sans); text-transform:none; box-shadow:none; }
-.nav-tab.active { color:#1d4ed8; background:#eff6ff; border-color:#dbeafe; }
-.nav-tab:hover { background:#fff; border-color:var(--line); }
-.page-view.active { animation:pageIn .18s ease-out; }
-@keyframes pageIn { from { opacity:.65; transform:translateY(3px) } to { opacity:1; transform:none } }
-.metrics-grid { gap:14px; margin:0 0 14px; }
-.metrics-sub-grid { gap:14px; margin-bottom:20px; }
-.card { border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:var(--shadow); background:#fff; }
-.card-accent { border:1px solid #bfdbfe; background:linear-gradient(145deg,#fff 0%,#eff6ff 100%); }
-.label { font:600 11px var(--font-sans); letter-spacing:.055em; color:#667085; }
-.val { color:#101828; font:700 clamp(19px,2vw,25px) var(--font-sans); letter-spacing:-.035em; overflow-wrap:anywhere; }
-.card-accent .val { color:#1d4ed8; }
-.sub-val,.muted-note { color:#667085; }
-.card-head h2 { font-size:15px; font-weight:700; letter-spacing:-.02em; }
-.badge-mono { font:600 11px var(--font-sans); color:#475467; background:#f2f4f7; padding:5px 8px; border-radius:999px; }
-.grid-main { grid-template-columns:minmax(0,1fr) 330px; gap:16px; }
-.stack { gap:16px; }
-.toolbar { grid-template-columns:minmax(220px,2fr) minmax(150px,1fr) minmax(150px,1fr); gap:10px; }
-input,select,textarea,td input,td select.variant-sel { background:#fff !important; color:#172033; border:1px solid #d0d5dd; border-radius:9px; min-height:38px; padding:8px 10px; font:400 13px var(--font-sans); }
-input[type=number],td input { font-variant-numeric:tabular-nums; }
-input:focus,select:focus,textarea:focus,button:focus-visible { outline:3px solid rgba(37,99,235,.18); outline-offset:1px; border-color:#60a5fa; }
-td input { min-height:32px; padding:5px 7px; }
-td input.vol { width:64px; }
-td select.variant-sel { max-width:100%; }
-table { min-width:980px; font-size:13px; border-spacing:0; }
-table thead th { background:#f9fafb; top:0; z-index:2; }
-th { font:600 10px var(--font-sans); letter-spacing:.06em; color:#667085; padding:12px 9px; }
-td { padding:11px 9px; vertical-align:middle; }
-tbody tr:hover td { background:#f8fbff; }
-tbody tr:last-child td { border-bottom:0; }
-.row-code { color:#2563eb; }
-.row-sub { font-size:11px; }
-.pill { border-radius:999px; padding:3px 8px; font:600 10px var(--font-sans); background:#f2f4f7; }
-.pill.active { color:#067647; background:#ecfdf3; border-color:#abefc6; }
-.variant-tag { border:0; border-radius:999px; padding:3px 7px; background:#eff6ff; color:#1d4ed8; font:600 10px var(--font-sans); }
-.variant-tag.custom { background:#fffaeb; color:#b54708; }
-.chart-bar { height:8px; background:#f2f4f7; border:0; }
-.chart-fill { border-radius:999px; background:linear-gradient(90deg,#60a5fa,#2563eb); }
-.chart-lbl { font-size:12px; }
-.chart-lbl strong { font:600 11px var(--font-sans); }
-.sim-banner { border-radius:10px; background:#fffaeb; border-color:#fedf89; color:#93370d; padding:12px; }
-.notes-list { color:#475467; }
-.notes-list li { margin-bottom:10px; padding-left:3px; }
-.modal-backdrop { background:rgba(16,24,40,.48); backdrop-filter:blur(4px); }
-.modal-dialog { border:1px solid var(--line); border-top:0; border-radius:16px; box-shadow:0 24px 48px rgba(16,24,40,.18); }
-.btn-danger-solid { color:#fff; border-radius:9px; }
-footer { border-color:var(--line); font-size:12px; }
-@media(max-width:1080px) { .grid-main { grid-template-columns:1fr; } .header-right { align-items:flex-start; flex-direction:column; } }
-@media(max-width:700px) {
- .wrap { padding:16px; } header.wrap { padding:12px 16px; }
- .nav-tabs { padding:8px 16px; overflow-x:auto; }
- .nav-tab { white-space:nowrap; }
- .metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
- .metrics-sub-grid,.toolbar { grid-template-columns:1fr; }
- .card { padding:16px; border-radius:13px; }
- .val { font-size:19px; }
- .header-actions { width:100%; }
- .auth-form { width:100%; }
- .auth-form input { flex:1; width:100%; }
-}
-@media(max-width:420px) { .metrics-grid { grid-template-columns:1fr; } .header-title-line h1 { font-size:17px; } }
-@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
-
-.page-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding:8px 2px 20px; }
-.page-intro h2 { margin:0; color:#101828; font-size:clamp(23px,3vw,30px); font-weight:750; letter-spacing:-.045em; }
-.page-intro h2 span { color:#2563eb; }
-.page-intro p { margin:5px 0 0; color:#667085; font-size:13px; }
-.page-intro .eyebrow { margin:0 0 7px; color:#2563eb; font:700 10px var(--font-sans); letter-spacing:.12em; }
-.period-chip { padding:7px 11px; border:1px solid #dbeafe; background:#eff6ff; color:#1d4ed8; border-radius:999px; font:700 10px var(--font-sans); white-space:nowrap; }
-@media(max-width:600px){.page-intro{align-items:flex-start;flex-direction:column;gap:10px}}
-
-/* Floating category composition panel */
-@media (min-width: 1081px) {
-  .category-composition-card {
-    position: sticky;
-    top: 124px;
-    z-index: 30;
-    align-self: start;
-    background: rgba(255,255,255,.96);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 12px 32px rgba(16,24,40,.10);
-  }
-}
-
-/* Sticky sidebar navigation */
-@media (min-width: 1081px) {
-  .sidebar-nav {
-    position: fixed;
-    top: 108px;
-    bottom: 24px;
-    left: max(24px, calc((100vw - 1440px) / 2 + 24px));
-    width: 224px;
-    height: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 8px;
-    overflow-y: auto;
-    padding: 14px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: rgba(255,255,255,.94);
-    box-shadow: var(--shadow);
-    backdrop-filter: blur(14px);
-    z-index: 45;
-  }
-  .sidebar-nav .nav-tab {
-    width: 100%;
-    flex: 0 0 auto;
-    text-align: left;
-    white-space: normal;
-    padding: 12px 14px;
-  }
-  main.wrap {
-    width: auto;
-    max-width: 1168px;
-    margin-left: max(272px, calc((100vw - 1440px) / 2 + 272px));
-    margin-right: 24px;
-  }
-}
-@media (max-width: 1080px) {
-  header.wrap { position: relative; }
-  .sidebar-nav {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    width: 100%;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border: 0;
-    border-bottom: 1px solid var(--line);
+@media (max-width: 1120px) {
+  body { padding: 0; }
+  .app-shell {
+    grid-template-columns: 1fr;
     border-radius: 0;
-    box-shadow: none;
-    backdrop-filter: blur(12px);
+    min-height: 100dvh;
+    border: 0;
   }
-  .sidebar-nav .nav-tab { width: auto; flex: 0 0 auto; text-align: center; }
-  main.wrap { width: auto; max-width: 1440px; margin: 0 auto; }
+  .sidebar-nav {
+    padding: 14px 20px;
+    gap: 12px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .sidebar-links {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+  }
+  .nav-tab { width: auto; flex: 0 0 auto; }
+  .sidebar-actions { margin-top: 0; padding-top: 10px; }
+  .header-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .auth-form { flex-direction: row; align-items: center; }
+  .sidebar-actions input { width: 160px; }
+  .export-row { display: flex; gap: 8px; }
+  .sidebar-actions button { width: auto; }
+  .taste-overview-band { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 720px) {
+  header.workspace-bar { padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 6px; }
+  main.wrap { padding: 16px; }
+  .page-intro { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .action-tiles-grid { grid-template-columns: 1fr; }
+  .donut-body { grid-template-columns: 1fr; }
+  .toolbar, .add-grid { grid-template-columns: 1fr; }
+  .header-actions, .auth-form { width: 100%; }
+  .sidebar-actions input { flex: 1; width: 100%; }
+  button, .btn, input, select { min-height: 44px; }
+  .btn-sm { min-height: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
 
-<header class="wrap">
-  <div class="header-row">
-    <div class="header-brand">
-      <div class="header-title-line">
-        <h1>RAB REWANGOS 2027</h1>
-        <span class="draft-badge">DRAF</span>
-        <span class="status pending" id="cloud-status-badge">● SUPABASE_POSTGRES_READ_ONLY</span>
+<div class="app-shell">
+  <nav class="sidebar-nav" aria-label="Navigasi utama">
+    <div class="rail-brand">
+      <span class="rail-logo" aria-hidden="true">R</span>
+      <div class="rail-brand-text">
+        <div class="rail-brand-title">RewangOS</div>
+        <div class="rail-brand-sub">Budget Plan 2027</div>
       </div>
-      <div class="auth-hint" id="auth-user-info">Memuat status database Supabase PostgreSQL…</div>
     </div>
-    <div class="header-right">
+
+    <div class="sidebar-links">
+      <button type="button" class="nav-tab active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Overview</span>
+      </button>
+      <button type="button" class="nav-tab" data-page="categories">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        <span>Komposisi Kategori</span>
+      </button>
+      <button type="button" class="nav-tab" data-page="notes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        <span>Asumsi &amp; Catatan</span>
+      </button>
+      <button type="button" class="nav-tab" data-page="sources">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>Referensi Harga</span>
+      </button>
+      <button type="button" class="nav-tab" data-page="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+
+    <div class="sidebar-actions">
+      <div class="rail-status-card">
+        <span class="status pending" id="cloud-status-badge">Memuat status…</span>
+        <div class="auth-hint" id="auth-user-info">Memuat data rencana anggaran…</div>
+      </div>
+
+      <div class="label">Aksi &amp; Ekspor</div>
       <div class="header-actions">
         <form class="auth-form" id="auth-form">
           <input type="password" id="auth-passcode" autocomplete="current-password" placeholder="Passcode…">
-          <button type="submit" class="btn-primary" id="btn-auth-submit">BUKA_EDIT</button>
+          <button type="submit" class="btn-primary" id="btn-auth-submit">Buka Edit</button>
         </form>
-        <button type="button" class="btn-primary" id="btn-logout" style="display:none">KUNCI_EDIT</button>
-        <button type="button" class="btn-primary" id="btn-save" disabled>SIMPAN PERUBAHAN</button>
-        <button type="button" id="btn-csv">CSV</button>
-        <button type="button" id="btn-json">JSON</button>
+        <button type="button" class="btn-ghost-rail" id="btn-logout" style="display:none">Kunci Edit</button>
+        <button type="button" class="btn-primary" id="btn-save" disabled>Simpan Perubahan</button>
+        <div class="export-row">
+          <button type="button" class="btn-ghost-rail" id="btn-csv">CSV</button>
+          <button type="button" class="btn-ghost-rail" id="btn-json">JSON</button>
+        </div>
       </div>
       <div class="auth-err" id="auth-error"></div>
+      <div class="saved-msg" id="saved-msg" role="status" aria-live="polite"></div>
     </div>
-  </div>
-</header>
+  </nav>
 
-<nav class="nav-tabs sidebar-nav" aria-label="Navigasi utama">
-  <button type="button" class="nav-tab active" data-page="dashboard">Overview</button>
-  <button type="button" class="nav-tab" data-page="notes">Asumsi &amp; Catatan</button>
-  <button type="button" class="nav-tab" data-page="sources">Referensi Harga</button>
-  <button type="button" class="nav-tab" data-page="settings">Settings</button>
-</nav>
+  <div class="shell-main">
+    <header class="workspace-bar">
+      <div>
+        <h1>RAB RewangOS 2027</h1>
+        <p class="workspace-bar-sub">Perencanaan anggaran infrastruktur, pengembangan, operasional, dan akuisisi</p>
+      </div>
+      <div class="workspace-bar-meta">
+        <span>Draf</span>
+        <span aria-hidden="true">·</span>
+        <span>Jan–Des 2027</span>
+      </div>
+    </header>
 
-<main class="wrap">
-  <div class="page-view active" id="page-dashboard">
-    <section class="page-intro" aria-label="Ringkasan halaman"><div><p class="eyebrow">COSMICLABS / FINANCE WORKSPACE</p><h2>Rencana Anggaran <span>2027</span></h2><p>Pantau komponen biaya, uji skenario, dan kelola asumsi RewangOS dalam satu ruang kerja.</p></div><span class="period-chip">JAN — DES 2027</span></section>
-    <div class="metrics-grid">
-      <div class="card">
-        <div class="label">SUBTOTAL INTI</div>
-        <div class="val" id="c-subtotal">—</div>
-        <div class="sub-val" id="c-count">—</div>
-      </div>
-      <div class="card">
-        <div class="label">PPN</div>
-        <div class="val" id="c-ppn">—</div>
-        <div class="sub-val">Item bertanda PPN “Ya”</div>
-      </div>
-      <div class="card">
-        <div class="label">CONTINGENCY</div>
-        <div class="val" id="c-cont">—</div>
-        <div class="sub-val" id="c-cont-note">—</div>
-      </div>
-      <div class="card card-accent">
-        <div class="label">TOTAL RAB INTI</div>
-        <div class="val" id="c-total">—</div>
-        <div class="sub-val">Subtotal + PPN + contingency</div>
-      </div>
-    </div>
+    <main class="wrap" data-loading="true">
+      <div class="page-view active" id="page-dashboard">
+        <div class="taste-overview-band">
+          <section class="panel-alabaster" aria-label="Ringkasan utama RAB">
+            <div class="hero-balance-box">
+              <div class="hero-balance-top">
+                <span>Total RAB Inti</span>
+                <span id="c-count">—</span>
+              </div>
+              <div class="hero-balance-val" id="c-total">—</div>
+              <div class="hero-balance-foot">
+                <span>Subtotal + PPN + contingency</span>
+                <span>Total + Opsional: <strong id="c-grand">—</strong></span>
+              </div>
+            </div>
 
-    <div class="metrics-sub-grid">
-      <div class="card">
-        <div class="label">TOTAL OPSIONAL AKTIF</div>
-        <div class="val" id="c-opt">—</div>
-        <div class="sub-val">Sebelum PPN — di luar Total RAB Inti</div>
-      </div>
-      <div class="card">
-        <div class="label">TOTAL INTI + OPSIONAL AKTIF</div>
-        <div class="val" id="c-grand">—</div>
-        <div class="sub-val">Termasuk PPN opsional bila ada</div>
-      </div>
-    </div>
+            <div class="action-tiles-grid">
+              <div class="color-tile coral">
+                <div class="color-tile-lbl">Subtotal Inti</div>
+                <div class="color-tile-val" id="c-subtotal">—</div>
+                <div class="color-tile-sub">Item inti aktif</div>
+              </div>
+              <div class="color-tile teal">
+                <div class="color-tile-lbl">PPN Inti</div>
+                <div class="color-tile-val" id="c-ppn">—</div>
+                <div class="color-tile-sub">Item bertanda Ya</div>
+              </div>
+              <div class="color-tile violet">
+                <div class="color-tile-lbl">Contingency</div>
+                <div class="color-tile-val" id="c-cont">—</div>
+                <div class="color-tile-sub" id="c-cont-note">—</div>
+              </div>
+            </div>
+          </section>
 
-    <div class="grid-main">
-      <section class="stack">
+          <section class="panel-frosted" aria-label="Distribusi anggaran per kategori">
+            <div class="donut-head">
+              <h3>Distribusi Anggaran</h3>
+              <span class="badge-meta" id="c-opt-wrap">Opsional aktif: <strong id="c-opt">—</strong></span>
+            </div>
+
+            <div class="donut-body">
+              <div class="donut-wrap">
+                <svg class="donut-svg" id="overview-donut" viewBox="0 0 180 180" aria-hidden="true"></svg>
+                <div class="donut-center">
+                  <span class="donut-center-val" id="donut-total">—</span>
+                  <span class="donut-center-lbl">Subtotal Aktif</span>
+                </div>
+              </div>
+              <div class="donut-legend-grid" id="donut-legend"></div>
+            </div>
+
+            <div class="donut-foot-note">
+              <span>Termasuk inti + opsional aktif</span>
+              <span>Detail lengkap di tab Komposisi Kategori</span>
+            </div>
+          </section>
+        </div>
+
+        <section class="stack">
+          <div class="card">
+            <div class="card-head">
+              <h2>Daftar Item Anggaran</h2>
+              <span class="badge-meta" id="t-active-badge">0 item aktif</span>
+            </div>
+
+            <div class="toolbar">
+              <div class="field" style="margin-bottom:0">
+                <label for="f-search">Cari item</label>
+                <input type="search" id="f-search" placeholder="Kode, nama item, keterangan…">
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label for="f-cat">Kategori</label>
+                <select id="f-cat"><option value="">Semua kategori</option></select>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label for="f-kel">Kelompok</label>
+                <select id="f-kel">
+                  <option value="">Inti + Opsional</option>
+                  <option value="Inti">Inti</option>
+                  <option value="Opsional">Opsional</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sim-banner" id="sim-banner" hidden>
+              <span><strong>Draf Lokal</strong> — Perubahan tampil sebagai simulasi sementara. Database berubah setelah tombol Simpan Perubahan ditekan.</span>
+              <button type="button" class="btn btn-sm" id="btn-sim-reset">Muat Ulang dari Server</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Kode</th>
+                    <th>Item &amp; Varian</th>
+                    <th>Kategori</th>
+                    <th class="num">Vol</th>
+                    <th>Satuan</th>
+                    <th class="num">Harga Satuan</th>
+                    <th class="num">Subtotal</th>
+                    <th>PPN</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="7" style="text-align:right">Total baris tampil (aktif)</td>
+                    <td class="num" id="t-foot">—</td>
+                    <td colspan="2"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div class="table-footer-bar">
+              <div class="muted-note" id="t-empty" style="margin-top:0"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head" style="margin-bottom:12px">
+              <h2>Tambah Item</h2>
+            </div>
+            <div class="add-grid">
+              <div class="field" style="margin-bottom:0"><label for="n-kode">Kode</label><input id="n-kode" placeholder="F1" maxlength="24"></div>
+              <div class="field" style="margin-bottom:0"><label for="n-item">Nama item</label><input id="n-item" placeholder="Nama item" maxlength="200"></div>
+              <div class="field" style="margin-bottom:0"><label for="n-cat">Kategori</label><select id="n-cat"></select></div>
+              <div class="field" style="margin-bottom:0"><label for="n-kel">Kelompok</label><select id="n-kel"><option>Inti</option><option>Opsional</option></select></div>
+              <div class="field" style="margin-bottom:0"><label for="n-vol">Vol</label><input type="number" id="n-vol" value="1" min="0" step="any"></div>
+              <div class="field" style="margin-bottom:0"><label for="n-sat">Satuan</label><input id="n-sat" value="paket" maxlength="40"></div>
+              <div class="field" style="margin-bottom:0"><label for="n-harga">Harga (Rp)</label><input type="number" id="n-harga" min="0" step="any" placeholder="0"></div>
+              <div class="field" style="margin-bottom:0"><label for="n-ppn">PPN</label><select id="n-ppn"><option>Tidak</option><option>Ya</option></select></div>
+              <div><button type="button" class="btn-primary" id="btn-add">Tambah</button></div>
+            </div>
+            <div class="err-msg" id="add-error"></div>
+            <div class="actions-bar">
+              <span class="muted-note" style="margin-top:0">Edit nilai, status, varian, pengaturan, tambah, atau hapus item. Perubahan disimpan saat tombol Simpan Perubahan ditekan.</span>
+              <button type="button" class="btn-danger" id="btn-reset">Reset ke data Excel</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page-view" id="page-categories">
+        <section class="page-intro" aria-label="Komposisi kategori">
+          <div>
+            <h2>Komposisi <span>Kategori</span></h2>
+            <p>Rekapitulasi distribusi anggaran per kategori biaya dalam format tabel RAB.</p>
+          </div>
+          <span class="page-period">Periode Jan–Des 2027</span>
+        </section>
         <div class="card">
           <div class="card-head">
-            <h2>ITEM INVENTORY</h2>
-            <span class="badge-mono" id="t-active-badge">[ 0 ACTIVE_ITEMS ]</span>
+            <h2>Rekapitulasi per Kategori</h2>
+            <span class="badge-meta" id="cat-count-badge">0 kategori</span>
           </div>
-
-          <div class="toolbar">
-            <div class="field" style="margin-bottom:0">
-              <label for="f-search">Cari</label>
-              <input type="search" id="f-search" placeholder="Kode, nama item, keterangan…">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="f-cat">Kategori</label>
-              <select id="f-cat"><option value="">Semua kategori</option></select>
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="f-kel">Kelompok</label>
-              <select id="f-kel">
-                <option value="">Inti + Opsional</option>
-                <option value="Inti">Inti</option>
-                <option value="Opsional">Opsional</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="sim-banner" id="sim-banner" hidden>
-            <span><strong>MODE SIMULASI LOKAL</strong> — Perubahan tampil sebagai draf lokal. Database hanya berubah setelah tombol SIMPAN PERUBAHAN ditekan.</span>
-            <button type="button" class="btn btn-sm" id="btn-sim-reset">Muat Ulang dari Supabase PostgreSQL</button>
-          </div>
-
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>STATUS</th>
-                  <th>CODE</th>
-                  <th>ITEM</th>
-                  <th>CATEGORY</th>
-                  <th class="num">VOL</th>
-                  <th>UNIT</th>
-                  <th class="num">UNIT PRICE</th>
-                  <th class="num">VAL</th>
-                  <th>PPN</th>
-                  <th></th>
+                  <th>Status</th>
+                  <th>Kode</th>
+                  <th>Kategori</th>
+                  <th class="num">Item</th>
+                  <th class="num">Inti (Aktif)</th>
+                  <th class="num">Opsional (Aktif)</th>
+                  <th class="num">PPN</th>
+                  <th class="num">Subtotal Aktif</th>
+                  <th class="num">Porsi</th>
                 </tr>
               </thead>
-              <tbody id="tbody"></tbody>
+              <tbody id="cat-tbody"></tbody>
               <tfoot>
                 <tr>
-                  <td colspan="7" style="text-align:right">Total baris tampil (aktif)</td>
-                  <td class="num" id="t-foot">—</td>
-                  <td colspan="2"></td>
+                  <td colspan="3" style="text-align:right">Total seluruh kategori (sebelum contingency)</td>
+                  <td class="num" id="cat-foot-items">—</td>
+                  <td class="num" id="cat-foot-inti">—</td>
+                  <td class="num" id="cat-foot-opt">—</td>
+                  <td class="num" id="cat-foot-ppn">—</td>
+                  <td class="num" id="cat-foot-total">—</td>
+                  <td class="num" id="cat-foot-pct">—</td>
                 </tr>
               </tfoot>
             </table>
           </div>
-          <div class="muted-note" id="t-empty"></div>
+          <div class="muted-note" id="cat-summary-note" style="margin-top:12px"></div>
         </div>
+      </div>
 
+      <div class="page-view" id="page-notes">
+        <section class="page-intro" aria-label="Asumsi dan catatan">
+          <div>
+            <h2>Asumsi &amp; <span>Catatan</span></h2>
+            <p>Asumsi perencanaan, perbandingan vendor, perlakuan pajak, serta skenario biaya operasional RewangOS 2027.</p>
+          </div>
+          <span class="page-period">Dokumen Perencanaan</span>
+        </section>
         <div class="card">
-          <div class="label">TAMBAH ITEM</div>
-          <div class="add-grid">
-            <div class="field" style="margin-bottom:0"><label for="n-kode">Kode</label><input id="n-kode" placeholder="F1" maxlength="24"></div>
-            <div class="field" style="margin-bottom:0"><label for="n-item">Nama item</label><input id="n-item" placeholder="Nama item" maxlength="200"></div>
-            <div class="field" style="margin-bottom:0"><label for="n-cat">Kategori</label><select id="n-cat"></select></div>
-            <div class="field" style="margin-bottom:0"><label for="n-kel">Kelompok</label><select id="n-kel"><option>Inti</option><option>Opsional</option></select></div>
-            <div class="field" style="margin-bottom:0"><label for="n-vol">Vol</label><input type="number" id="n-vol" value="1" min="0" step="any"></div>
-            <div class="field" style="margin-bottom:0"><label for="n-sat">Satuan</label><input id="n-sat" value="paket" maxlength="40"></div>
-            <div class="field" style="margin-bottom:0"><label for="n-harga">Harga (Rp)</label><input type="number" id="n-harga" min="0" step="any" placeholder="0"></div>
-            <div class="field" style="margin-bottom:0"><label for="n-ppn">PPN</label><select id="n-ppn"><option>Tidak</option><option>Ya</option></select></div>
-            <div><button type="button" class="btn-primary" id="btn-add">Tambah</button></div>
+          <div class="card-head">
+            <h2>Catatan Perencanaan</h2>
           </div>
-          <div class="err-msg" id="add-error"></div>
-          <div class="actions-bar">
-            <span class="muted-note" style="margin-top:0">Edit nilai, status, varian, pengaturan, tambah, atau hapus item. Semua perubahan menunggu tombol SIMPAN PERUBAHAN.</span>
-            <button type="button" class="btn-danger" id="btn-reset">Reset ke data Excel</button>
+          <ul class="notes-list" id="notes"></ul>
+        </div>
+      </div>
+
+      <div class="page-view" id="page-sources">
+        <section class="page-intro" aria-label="Referensi harga">
+          <div>
+            <h2>Referensi <span>Harga</span></h2>
+            <p>Seluruh tautan referensi publik dan sumber resmi vendor yang diverifikasi untuk penyusunan RAB RewangOS 2027.</p>
           </div>
-        </div>
-      </section>
-
-      <aside class="stack">
-        <div class="card category-composition-card" id="category-composition-card">
-          <div class="label">KOMPOSISI KATEGORI</div>
-          <div id="bars"></div>
-        </div>
-
+          <span class="page-period">Dicek 7 Des 2026</span>
+        </section>
         <div class="card">
-          <div class="label">HOSTING — ITEM A2</div>
-          <div class="field">
-            <label for="hosting">Provider hosting</label>
-            <select id="hosting"></select>
-            <div class="muted-note" id="hosting-info"></div>
+          <div class="card-head">
+            <h2>Tautan Sumber Resmi</h2>
           </div>
-          <div class="field" style="margin-bottom:0">
-            <label for="hosting-override">Override harga (Rp/bln)</label>
-            <input type="number" id="hosting-override" min="0" step="1" placeholder="Kosong = ikut provider">
-            <div class="muted-note">Hanya biaya hosting dasar; setup, SSL, backup, dan database Supabase tetap terpisah.</div>
+          <ul class="notes-list" id="sources"></ul>
+          <div class="muted-note" style="margin-top:16px; border-top:1px solid var(--line); padding-top:12px;">Sumber baseline: <code>RAB_RewangOS_2027_interaktif__2.xlsx</code></div>
+        </div>
+      </div>
+
+      <div class="page-view" id="page-settings">
+        <section class="page-intro" aria-label="Pengaturan RAB">
+          <div>
+            <h2>Pengaturan <span>RAB</span></h2>
+            <p>Kelola parameter perhitungan anggaran, nilai kurs, dan konfigurasi hosting A2.</p>
+          </div>
+          <span class="page-period">Konfigurasi</span>
+        </section>
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2>Parameter Perhitungan</h2>
+            </div>
+            <div class="field">
+              <label for="set-ppn">PPN (%)</label>
+              <input type="number" id="set-ppn" min="0" max="100" step="0.1">
+            </div>
+            <div class="field">
+              <label for="set-cont">Contingency (%)</label>
+              <input type="number" id="set-cont" min="0" max="100" step="0.1">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="set-kurs">Kurs USD (Rp)</label>
+              <input type="number" id="set-kurs" min="0" step="1">
+              <div class="muted-note">Mengubah kurs tidak mengubah otomatis harga satuan Rupiah yang sudah terkonversi.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Hosting — Item A2</h2>
+            </div>
+            <div class="field">
+              <label for="hosting">Provider hosting</label>
+              <select id="hosting"></select>
+              <div class="muted-note" id="hosting-info"></div>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="hosting-override">Override harga (Rp/bln)</label>
+              <input type="number" id="hosting-override" min="0" step="1" placeholder="Kosong = ikut provider">
+              <div class="muted-note">Hanya biaya hosting dasar; setup, SSL, backup, dan database Supabase tetap terpisah.</div>
+            </div>
           </div>
         </div>
+      </div>
 
-      </aside>
-    </div>
+      <footer>
+        <span>RewangOS 2027 &copy; Cosmiclabs</span>
+        <span>Periode Januari–Desember 2027 · Status Draf</span>
+      </footer>
+    </main>
   </div>
-
-  <div class="page-view" id="page-notes">
-    <div class="card" style="max-width: 900px; margin: 0 auto;">
-      <div class="card-head">
-        <h2>NOTES &amp; ASSUMPTIONS</h2>
-        <span class="badge-mono">[ DOKUMEN CATATAN PERENCANAAN ]</span>
-      </div>
-      <p class="muted-note" style="margin-top:0; margin-bottom:1.25rem;">Catatan penting mengenai asumsi, perbandingan vendor, perlakuan pajak, serta skenario biaya operasional RewangOS 2027.</p>
-      <ul class="notes-list" id="notes" style="font-size: 0.9rem; line-height: 1.7;"></ul>
-    </div>
-  </div>
-
-  <div class="page-view" id="page-sources">
-    <div class="card" style="max-width: 900px; margin: 0 auto;">
-      <div class="card-head">
-        <h2>SUMBER HARGA &amp; TAUTAN REFERENSI</h2>
-        <span class="badge-mono">[ AUDITABLE SOURCES ]</span>
-      </div>
-      <p class="muted-note" style="margin-top:0; margin-bottom:1.25rem;">Seluruh tautan referensi publik dan sumber resmi vendor yang diverifikasi untuk penyusunan RAB RewangOS 2027.</p>
-      <ul class="notes-list" id="sources" style="font-size: 0.9rem; line-height: 1.7;"></ul>
-      <div class="muted-note" style="margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem;">Harga referensi dicek 7 Desember 2026. Data sumber: <code>RAB_RewangOS_2027_interaktif__2.xlsx</code>.</div>
-    </div>
-  </div>
-
-  <div class="page-view" id="page-settings">
-    <section class="page-intro" aria-label="Pengaturan RAB">
-      <div>
-        <p class="eyebrow">COSMICLABS / FINANCE WORKSPACE</p>
-        <h2>Pengaturan <span>RAB</span></h2>
-        <p>Kelola parameter perhitungan anggaran dan nilai kurs yang digunakan dalam perencanaan.</p>
-      </div>
-      <span class="period-chip">KONFIGURASI</span>
-    </section>
-    <div class="card" style="max-width:760px;">
-      <div class="card-head">
-        <h2>PARAMETER PERHITUNGAN</h2>
-        <span class="badge-mono">[ SETTINGS ]</span>
-      </div>
-      <div class="field">
-        <label for="set-ppn">PPN %</label>
-        <input type="number" id="set-ppn" min="0" max="100" step="0.1">
-      </div>
-      <div class="field">
-        <label for="set-cont">Contingency %</label>
-        <input type="number" id="set-cont" min="0" max="100" step="0.1">
-      </div>
-      <div class="field" style="margin-bottom:0">
-        <label for="set-kurs">Kurs USD (Rp)</label>
-        <input type="number" id="set-kurs" min="0" step="1">
-        <div class="muted-note">Mengubah kurs tidak mengubah otomatis harga satuan Rupiah yang sudah terkonversi.</div>
-      </div>
-      <div class="saved-msg" id="saved-msg"></div>
-    </div>
-  </div>
-
-  <footer>
-    <span>RewangOS 2027 &copy; COSMICLABS — Data persisted to Supabase PostgreSQL.</span>
-    <span>Periode Januari–Desember 2027 · Status Draf</span>
-  </footer>
-</main>
+</div>
 
 <div class="modal-backdrop" id="del-modal" role="dialog" aria-modal="true" aria-labelledby="del-modal-title" aria-describedby="del-modal-desc" hidden>
   <div class="modal-dialog">
-    <div class="label" style="color:var(--danger)">KONFIRMASI HAPUS</div>
+    <div class="label" style="color:var(--danger)">Konfirmasi Hapus</div>
     <h3 id="del-modal-title">Hapus item dari daftar RAB?</h3>
     <p class="modal-desc" id="del-modal-desc"></p>
     <div class="modal-actions">
