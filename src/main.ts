@@ -52,7 +52,6 @@ const pendingMutations: Array<{ url: string; options: RequestInit }> = [];
 let pendingDeleteItemId: string | null = null;
 let pendingConfirmReset = false;
 let resetConfirmTimer: number | null = null;
-const itemInputTimers = new Map<string, number>();
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -211,7 +210,7 @@ function enqueueDraftDiff(): void {
   const afterIds = new Set(after.items.map(x => x.id));
   for (const old of before.items) if (!afterIds.has(old.id)) pendingMutations.push({ url: `/api/rab/items/${encodeURIComponent(old.id)}`, options: { method: 'DELETE' } });
   for (const item of after.items) {
-    if (item.id.startsWith('local-')) { const { id, opsi_varian, ...payload } = item; pendingMutations.push({ url: '/api/rab/items', options: { method: 'POST', body: JSON.stringify(payload) } }); continue; }
+    if (item.id.startsWith('local-')) { const payload: Record<string, unknown> = { ...item }; delete payload.id; delete payload.opsi_varian; pendingMutations.push({ url: '/api/rab/items', options: { method: 'POST', body: JSON.stringify(payload) } }); continue; }
     const old = before.items.find(x => x.id === item.id); if (!old) continue;
     const patch: Record<string, unknown> = {};
     for (const key of ['status','volume','harga_satuan','ppn','varian_terpilih'] as const) if (old[key] !== item[key]) patch[key] = item[key];
