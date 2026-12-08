@@ -122,6 +122,14 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
       state.hosting_terpilih = String(payload.hosting_terpilih ?? state.hosting_terpilih ?? '');
       state.hosting_override = payload.hosting_override === null ? null : Number(payload.hosting_override ?? state.hosting_override ?? 0);
       const a2 = state.items.find(x => x.kode === 'A2');
+      const provider = state.opsi_hosting.find(x => x.nama === state.hosting_terpilih);
+      if (a2 && provider) {
+        a2.item = state.hosting_override !== null ? `${provider.nama} (Custom)` : provider.nama;
+        a2.varian_terpilih = state.hosting_override !== null ? '' : provider.nama;
+        a2.keterangan = `${provider.jenis} — ${provider.spesifikasi}. ${provider.catatan}`;
+        a2.sumber = provider.sumber;
+        a2.url_sumber = safeHref(provider.sumber);
+      }
       if (a2 && payload.a2_harga_satuan !== undefined) a2.harga_satuan = Number(payload.a2_harga_satuan);
     } else if (url === '/api/rab/reset') state = structuredClone(DEFAULT_DATA);
     else if (url === '/api/rab/items' && method === 'POST') {
@@ -133,7 +141,15 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
         if (method === 'DELETE') state.items = state.items.filter(item => item.id !== id);
         else if (method === 'PATCH') {
           const item = state.items.find(x => x.id === id);
-          if (item) Object.assign(item, payload);
+          if (item) {
+            Object.assign(item, payload);
+            if (typeof payload.varian_terpilih === 'string' && payload.varian_terpilih) {
+              const variant = item.opsi_varian?.find(option => option.nama === payload.varian_terpilih);
+              if (variant?.item_title) item.item = variant.item_title;
+              if (variant?.keterangan) item.keterangan = variant.keterangan;
+              if (variant?.sumber) { item.sumber = variant.sumber; item.url_sumber = safeHref(variant.sumber); }
+            }
+          }
         }
       }
     }
