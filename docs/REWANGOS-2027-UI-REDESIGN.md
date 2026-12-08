@@ -61,8 +61,8 @@ The current overview keeps all existing inventory and edit affordances. The wide
 - [ ] Notes and all source references render and links open safely.
 - [ ] Layout checked at 1440px, 1024px, 768px, 390px; keyboard focus and reduced-motion behavior checked.
 - [x] Production build and ESLint pass in GitHub Actions (confirm latest run before merge).
-- [ ] API smoke tests and authenticated mutation regression pass.
-- [ ] Manual interaction regression on desktop/mobile, keyboard focus, and reduced-motion pass.
+- [x] API smoke tests: health, 24-item seed, baseline financial calculations, auth guard/login, settings, hosting, create, patch, delete, and reset.
+- [ ] Manual browser interaction regression on desktop/mobile, keyboard focus, and reduced-motion pass.
 
 ## Verification status
-The source changes are committed to the feature branch. The Vercel preview renders the redesigned dashboard and all 24 items. GitHub Actions build/lint checks are configured; API mutation and browser interaction regression still require completion. Do not merge or describe the redesign as production-verified until the remaining checklist is completed.
+The source changes are committed to the feature branch. The Vercel preview renders the redesigned dashboard and all 24 baseline items. GitHub Actions passes frozen Bun install, production build, ESLint, and authenticated SQLite API smoke tests, including baseline financial totals and create/update/delete/reset operations. Manual interaction testing in desktop/mobile browsers, keyboard navigation, and reduced-motion behavior remain outstanding. Do not merge or describe the redesign as production-verified until the remaining checklist is completed.
