@@ -1,0 +1,33 @@
+name: RewangOS CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feat/rewangos-2027-saas-light-redesign
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Build and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Production build
+        run: bun run build
+
+      - name: ESLint
+        run: bun run lint
