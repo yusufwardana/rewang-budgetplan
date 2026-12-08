@@ -787,6 +787,19 @@ footer { border-color:var(--line); font-size:12px; }
 .period-chip { padding:7px 11px; border:1px solid #dbeafe; background:#eff6ff; color:#1d4ed8; border-radius:999px; font:700 10px var(--font-sans); white-space:nowrap; }
 @media(max-width:600px){.page-intro{align-items:flex-start;flex-direction:column;gap:10px}}
 
+/* Floating category composition panel */
+@media (min-width: 1081px) {
+  .category-composition-card {
+    position: sticky;
+    top: 124px;
+    z-index: 30;
+    align-self: start;
+    background: rgba(255,255,255,.96);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(16,24,40,.10);
+  }
+}
+
 /* Sticky sidebar navigation */
 @media (min-width: 1081px) {
   .sidebar-nav {
@@ -1004,7 +1017,7 @@ footer { border-color:var(--line); font-size:12px; }
       </section>
 
       <aside class="stack">
-        <div class="card">
+        <div class="card category-composition-card" id="category-composition-card">
           <div class="label">KOMPOSISI KATEGORI</div>
           <div id="bars"></div>
         </div>
