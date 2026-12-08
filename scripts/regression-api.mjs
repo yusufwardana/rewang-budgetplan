@@ -133,8 +133,8 @@ process.env.SESSION_SECRET = 'local-regression-session-secret';
 let apiServer;
 try {
   const { apiApp } = await import('../src/server/app.ts');
-  const apiPort = await listen(apiApp.listen(0, '127.0.0.1'));
-  apiServer = apiApp.listen ? null : null;
+  apiServer = apiApp.listen(0, '127.0.0.1');
+  const apiPort = await listen(apiServer);
   const baseUrl = `http://127.0.0.1:${apiPort}`;
 
   const health = await request(baseUrl, '/api/health');
