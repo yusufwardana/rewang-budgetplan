@@ -235,7 +235,17 @@ async function saveDraft(): Promise<void> {
     initControls(); render();
     showSavedMessage('TERSIMPAN ke Supabase PostgreSQL.');
   } catch (err) {
-    showSavedMessage(err instanceof Error ? `Gagal menyimpan: ${err.message}. Draf yang belum terkirim tetap tersedia.` : 'Gagal menyimpan. Draf tetap tersedia.', true);
+    try {
+      const latest = await apiRequest<RabState>('/api/rab');
+      persistedState = structuredClone(latest);
+      for (const draftItem of state.items) {
+        if (!draftItem.id.startsWith('local-')) continue;
+        const created = latest.items.find(item => item.kode === draftItem.kode && item.item === draftItem.item && item.volume === draftItem.volume && item.harga_satuan === draftItem.harga_satuan);
+        if (created) draftItem.id = created.id;
+      }
+      pendingMutations.length = 0;
+    } catch { /* keep the current baseline if the server is temporarily unreachable */ }
+    showSavedMessage(err instanceof Error ? `Gagal menyimpan: ${err.message}. Draf tetap tersedia, periksa koneksi lalu tekan Simpan lagi.` : 'Gagal menyimpan. Draf tetap tersedia, periksa koneksi lalu tekan Simpan lagi.', true);
   } finally {
     isFlushingMutations = false; isSaving = false; updateAuthUI();
   }
