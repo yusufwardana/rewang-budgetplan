@@ -117,7 +117,8 @@ apiApp.post('/api/rab/reset', requireAuth, asyncRoute(async (_req, res) => {
   res.json(await resetToBaseline());
 }));
 
-apiApp.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+apiApp.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  void next;
   console.error('API Error:', err);
   res.status(500).json({ error: 'Terjadi kesalahan pada server.' });
 });
