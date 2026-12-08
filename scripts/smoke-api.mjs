@@ -43,6 +43,26 @@ const originalPpn = baseline.pengaturan.ppn;
 const originalContingency = baseline.pengaturan.contingency;
 const originalRate = baseline.pengaturan.kurs_usd_idr;
 
+const activeAmount = (item) => item.status === 'Aktif' ? item.volume * item.harga_satuan : 0;
+const coreItems = baseline.items.filter((item) => item.kelompok === 'Inti');
+const optionalItems = baseline.items.filter((item) => item.kelompok === 'Opsional');
+const coreSubtotal = coreItems.reduce((sum, item) => sum + activeAmount(item), 0);
+const coreVat = coreItems.reduce((sum, item) => sum + (item.status === 'Aktif' && item.ppn === 'Ya' ? Math.round(activeAmount(item) * originalPpn) : 0), 0);
+const optionalTotal = optionalItems.reduce((sum, item) => sum + activeAmount(item), 0);
+const contingency = Math.round((coreSubtotal + coreVat) * originalContingency);
+assert(coreSubtotal === 78832780, `Core subtotal changed: ${coreSubtotal}`);
+assert(coreVat === 1089, `Core VAT changed: ${coreVat}`);
+assert(contingency === 7883387, `Contingency changed: ${contingency}`);
+assert(coreSubtotal + coreVat + contingency === 86717256, 'Core RAB total changed');
+assert(optionalTotal === 0, 'Baseline optional total should remain zero');
+
+const unauthenticated = await fetch(new URL('/api/rab/settings', baseUrl), {
+  method: 'PATCH',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ ppn: 0.2 })
+});
+assert(unauthenticated.status === 401, 'Protected settings endpoint accepted an unauthenticated request');
+
 const changedSettings = await request('/api/rab/settings', {
   method: 'PATCH',
   token,
