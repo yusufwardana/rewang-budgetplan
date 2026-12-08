@@ -41,14 +41,17 @@ function writeStoredToken(token: string | null): void {
 }
 
 let state: RabState = structuredClone(DEFAULT_DATA);
+let persistedState: RabState = structuredClone(DEFAULT_DATA);
 let authToken: string | null = readStoredToken();
 let authStatus: AuthStatus = { claimed: false, envManaged: false, authenticated: false };
 let isSaving = false;
 let isLocalSim = false;
+let isDirty = false;
+let isFlushingMutations = false;
+const pendingMutations: Array<{ url: string; options: RequestInit }> = [];
 let pendingDeleteItemId: string | null = null;
 let pendingConfirmReset = false;
 let resetConfirmTimer: number | null = null;
-const itemInputTimers = new Map<string, number>();
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -79,14 +82,17 @@ function updateAuthUI(): void {
   const btnSubmit = el<HTMLButtonElement>('btn-auth-submit');
   const btnLock = el<HTMLButtonElement>('btn-logout');
   const simBanner = el<HTMLDivElement>('sim-banner');
+  const saveButton = el<HTMLButtonElement>('btn-save');
 
   const unlocked = Boolean(authToken && authStatus.authenticated);
-  simBanner.hidden = unlocked || !isLocalSim;
+  simBanner.hidden = !isDirty && !isLocalSim;
+  saveButton.disabled = !unlocked || !isDirty || isSaving;
+  saveButton.textContent = isSaving ? 'MENYIMPAN…' : 'SIMPAN PERUBAHAN';
 
   if (unlocked) {
     badge.className = isSaving ? 'status syncing' : 'status';
-    badge.textContent = isSaving ? '● SAVING_TO_SUPABASE...' : '● SUPABASE_POSTGRES_CONNECTED';
-    desc.textContent = 'Mode edit aktif — perubahan otomatis tersimpan ke Supabase PostgreSQL.';
+    badge.textContent = isSaving ? '● UPDATING_DRAFT...' : '● SUPABASE_POSTGRES_CONNECTED';
+    desc.textContent = 'Mode edit aktif — perubahan hanya tersimpan setelah tombol Simpan ditekan.';
     form.style.display = 'none';
     btnLock.style.display = 'inline-block';
   } else {
@@ -107,6 +113,32 @@ function updateAuthUI(): void {
 }
 
 async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  if (!isFlushingMutations && url.startsWith('/api/rab/') && method !== 'GET') {
+    const payload = options.body ? JSON.parse(String(options.body)) as Record<string, unknown> : {};
+    pendingMutations.push({ url, options: { ...options } });
+    if (url === '/api/rab/settings') Object.assign(state.pengaturan, payload);
+    else if (url === '/api/rab/hosting') {
+      state.hosting_terpilih = String(payload.hosting_terpilih ?? state.hosting_terpilih ?? '');
+      state.hosting_override = payload.hosting_override === null ? null : Number(payload.hosting_override ?? state.hosting_override ?? 0);
+      const a2 = state.items.find(x => x.kode === 'A2');
+      if (a2 && payload.a2_harga_satuan !== undefined) a2.harga_satuan = Number(payload.a2_harga_satuan);
+    } else if (url === '/api/rab/reset') state = structuredClone(DEFAULT_DATA);
+    else if (url === '/api/rab/items' && method === 'POST') {
+      state.items.push({ ...(payload as unknown as Omit<RabItem, 'id'>), id: `local-${crypto.randomUUID()}` });
+    } else {
+      const match = url.match(/^\/api\/rab\/items\/([^/?]+)/);
+      if (match) {
+        const id = decodeURIComponent(match[1]);
+        if (method === 'DELETE') state.items = state.items.filter(item => item.id !== id);
+        else if (method === 'PATCH') {
+          const item = state.items.find(x => x.id === id);
+          if (item) Object.assign(item, payload);
+        }
+      }
+    }
+    return structuredClone(state) as T;
+  }
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json');
@@ -142,6 +174,7 @@ function isUnlocked(): boolean {
 
 function enterLocalSim(): void {
   isLocalSim = true;
+  isDirty = true;
   render();
   initControls();
   updateAuthUI();
@@ -154,17 +187,74 @@ async function runMutation(fn: () => Promise<RabState>): Promise<void> {
   updateAuthUI();
   try {
     state = await fn();
+    isDirty = true; isLocalSim = true;
     render();
     initControls();
-    showSavedMessage(`SYNC_OK // ${new Date().toLocaleTimeString('id-ID')}`);
+    showSavedMessage('DRAF BERUBAH. Tekan SIMPAN PERUBAHAN untuk menyimpan ke database.');
   } catch (err) {
-    showSavedMessage(err instanceof Error ? err.message : 'Gagal menyimpan ke Supabase PostgreSQL.', true);
-    await reloadFromDb();
+    showSavedMessage(err instanceof Error ? err.message : 'Gagal memperbarui draf lokal.', true);
   } finally {
     isSaving = false;
     updateAuthUI();
   }
 }
+
+function enqueueDraftDiff(): void {
+  const before = persistedState;
+  const after = state;
+  if (JSON.stringify(before.pengaturan) !== JSON.stringify(after.pengaturan)) pendingMutations.push({ url: '/api/rab/settings', options: { method: 'PATCH', body: JSON.stringify({ ppn: after.pengaturan.ppn, contingency: after.pengaturan.contingency, kurs_usd_idr: after.pengaturan.kurs_usd_idr }) } });
+  if (before.hosting_terpilih !== after.hosting_terpilih || before.hosting_override !== after.hosting_override) {
+    const a2 = after.items.find(x => x.kode === 'A2');
+    pendingMutations.push({ url: '/api/rab/hosting', options: { method: 'PATCH', body: JSON.stringify({ hosting_terpilih: after.hosting_terpilih ?? '', hosting_override: after.hosting_override ?? null, a2_harga_satuan: a2?.harga_satuan }) } });
+  }
+  const afterIds = new Set(after.items.map(x => x.id));
+  for (const old of before.items) if (!afterIds.has(old.id)) pendingMutations.push({ url: `/api/rab/items/${encodeURIComponent(old.id)}`, options: { method: 'DELETE' } });
+  for (const item of after.items) {
+    if (item.id.startsWith('local-')) { const payload: Record<string, unknown> = { ...item }; delete payload.id; delete payload.opsi_varian; pendingMutations.push({ url: '/api/rab/items', options: { method: 'POST', body: JSON.stringify(payload) } }); continue; }
+    const old = before.items.find(x => x.id === item.id); if (!old) continue;
+    const patch: Record<string, unknown> = {};
+    for (const key of ['status','volume','harga_satuan','ppn','varian_terpilih'] as const) if (old[key] !== item[key]) patch[key] = item[key];
+    if (Object.keys(patch).length) pendingMutations.push({ url: `/api/rab/items/${encodeURIComponent(item.id)}`, options: { method: 'PATCH', body: JSON.stringify(patch) } });
+  }
+}
+
+async function saveDraft(): Promise<void> {
+  if (!requireUnlocked() || !isDirty || isSaving) return;
+  isSaving = true; updateAuthUI();
+  try {
+    isFlushingMutations = true;
+    pendingMutations.length = 0;
+    enqueueDraftDiff();
+    while (pendingMutations.length) {
+      const next = pendingMutations[0];
+      await apiRequest<RabState>(next.url, next.options);
+      pendingMutations.shift();
+    }
+    const fresh = await apiRequest<RabState>('/api/rab');
+    state = fresh; persistedState = structuredClone(fresh); isDirty = false; isLocalSim = false;
+    initControls(); render();
+    showSavedMessage('TERSIMPAN ke Supabase PostgreSQL.');
+  } catch (err) {
+    try {
+      const latest = await apiRequest<RabState>('/api/rab');
+      persistedState = structuredClone(latest);
+      for (const draftItem of state.items) {
+        if (!draftItem.id.startsWith('local-')) continue;
+        const created = latest.items.find(item => item.kode === draftItem.kode && item.item === draftItem.item && item.volume === draftItem.volume && item.harga_satuan === draftItem.harga_satuan);
+        if (created) draftItem.id = created.id;
+      }
+      pendingMutations.length = 0;
+    } catch { /* keep the current baseline if the server is temporarily unreachable */ }
+    showSavedMessage(err instanceof Error ? `Gagal menyimpan: ${err.message}. Draf tetap tersedia, periksa koneksi lalu tekan Simpan lagi.` : 'Gagal menyimpan. Draf tetap tersedia, periksa koneksi lalu tekan Simpan lagi.', true);
+  } finally {
+    isFlushingMutations = false; isSaving = false; updateAuthUI();
+  }
+}
+
+el<HTMLButtonElement>('btn-save').addEventListener('click', () => { void saveDraft(); });
+window.addEventListener('beforeunload', (event) => {
+  if (isDirty || pendingMutations.length) { event.preventDefault(); event.returnValue = ''; }
+});
 
 async function reloadFromDb(): Promise<void> {
   try {
@@ -172,13 +262,14 @@ async function reloadFromDb(): Promise<void> {
       apiRequest<RabState>('/api/rab'),
       apiRequest<AuthStatus>('/api/auth/status')
     ]);
-    state = rab;
+    persistedState = structuredClone(rab);
+    if (!isDirty) state = rab;
     authStatus = status;
     if (!status.authenticated) {
       authToken = null;
       writeStoredToken(null);
     }
-    isLocalSim = false;
+    if (!isDirty) isLocalSim = false;
     initControls();
     render();
     updateAuthUI();
@@ -422,6 +513,10 @@ el<HTMLButtonElement>('btn-logout').addEventListener('click', () => {
 });
 
 el<HTMLButtonElement>('btn-sim-reset').addEventListener('click', () => {
+  if (isDirty && !window.confirm('Buang semua perubahan draf yang belum disimpan dan muat ulang data Supabase?')) return;
+  pendingMutations.length = 0;
+  isDirty = false;
+  isLocalSim = false;
   void reloadFromDb();
 });
 
@@ -685,22 +780,9 @@ el('tbody').addEventListener('change', (e) => {
   }
 
   render();
-
-  const timerKey = `${it.id}:${act}`;
-  const existingTimer = itemInputTimers.get(timerKey);
-  if (existingTimer) window.clearTimeout(existingTimer);
-  const timer = window.setTimeout(() => {
-    itemInputTimers.delete(timerKey);
-    void runMutation(() =>
-      apiRequest<RabState>(`/api/rab/items/${encodeURIComponent(it.id)}`, {
-        method: 'PATCH',
-        body: JSON.stringify(
-          act === 'vol' ? { volume: v } : { harga_satuan: v, varian_terpilih: '' }
-        )
-      })
-    );
-  }, 300);
-  itemInputTimers.set(timerKey, timer);
+  void runMutation(() => apiRequest<RabState>(`/api/rab/items/${encodeURIComponent(it.id)}`, {
+    method: 'PATCH', body: JSON.stringify(act === 'vol' ? { volume: v } : { harga_satuan: v, varian_terpilih: '' })
+  }));
 });
 
 el('btn-add').addEventListener('click', () => {

@@ -807,6 +807,7 @@ footer { border-color:var(--line); font-size:12px; }
           <button type="submit" class="btn-primary" id="btn-auth-submit">BUKA_EDIT</button>
         </form>
         <button type="button" class="btn-primary" id="btn-logout" style="display:none">KUNCI_EDIT</button>
+        <button type="button" class="btn-primary" id="btn-save" disabled>SIMPAN PERUBAHAN</button>
         <button type="button" id="btn-csv">CSV</button>
         <button type="button" id="btn-json">JSON</button>
       </div>
@@ -888,7 +889,7 @@ footer { border-color:var(--line); font-size:12px; }
           </div>
 
           <div class="sim-banner" id="sim-banner" hidden>
-            <span><strong>MODE SIMULASI LOKAL</strong> — Perubahan varian/nilai tampil di layar tetapi belum tersimpan ke Supabase PostgreSQL. Masukkan passcode di header untuk menyimpan.</span>
+            <span><strong>MODE SIMULASI LOKAL</strong> — Perubahan tampil sebagai draf lokal. Database hanya berubah setelah tombol SIMPAN PERUBAHAN ditekan.</span>
             <button type="button" class="btn btn-sm" id="btn-sim-reset">Muat Ulang dari Supabase PostgreSQL</button>
           </div>
 
@@ -936,7 +937,7 @@ footer { border-color:var(--line); font-size:12px; }
           </div>
           <div class="err-msg" id="add-error"></div>
           <div class="actions-bar">
-            <span class="muted-note" style="margin-top:0">Pilih varian harga per item, klik Status/PPN di tabel, atau edit Volume &amp; Harga Satuan secara langsung.</span>
+            <span class="muted-note" style="margin-top:0">Edit nilai, status, varian, pengaturan, tambah, atau hapus item. Semua perubahan menunggu tombol SIMPAN PERUBAHAN.</span>
             <button type="button" class="btn-danger" id="btn-reset">Reset ke data Excel</button>
           </div>
         </div>
