@@ -24,7 +24,7 @@ function assert(condition, message) {
 
 const health = await request('/api/health');
 assert(health.ok === true, 'Health endpoint did not return ok=true');
-assert(health.storage === 'sqlite', 'Storage backend is not SQLite');
+assert(health.storage === 'supabase-postgres', 'Storage backend is not Supabase PostgreSQL');
 assert(health.itemsCount === 24, `Expected 24 baseline items, got ${health.itemsCount}`);
 
 const status = await request('/api/auth/status');
@@ -127,4 +127,4 @@ assert(reset.pengaturan.ppn === originalPpn, 'Reset did not restore original PPN
 assert(reset.pengaturan.contingency === originalContingency, 'Reset did not restore original contingency');
 assert(reset.pengaturan.kurs_usd_idr === originalRate, 'Reset did not restore original exchange rate');
 
-console.log('PASS: health, SQLite seed, auth, settings, hosting, create, patch, delete, and reset API smoke tests.');
+console.log('PASS: health, Supabase seed, auth, settings, hosting, create, patch, delete, and reset API smoke tests.');
