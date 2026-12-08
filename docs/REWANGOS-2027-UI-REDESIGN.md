@@ -37,7 +37,10 @@ The current overview keeps all existing inventory and edit affordances. The wide
 - Existing API routes and SQLite schema.
 
 ## Implementation notes
-- The first UI pass is deliberately presentation-layer focused: update `index.html` styles and presentation labels only.
+- The visual pass is presentation-layer focused: update `index.html` styles and presentation labels while retaining existing DOM integration points.
+- Phase 2 corrected the category chart denominator to use all active budget items (core + optional), so category shares remain valid when optional items are activated.
+- Added GitHub Actions CI for frozen Bun dependency installation, production build, and ESLint.
+- Synchronized the root dependency list in `bun.lock` with `package.json`; stale root entries for Firebase and its security plugin were removed.
 - `src/main.ts`, `src/types.ts`, `src/defaultData.ts`, server/API handlers, and `data/rab.json` are not changed by the UI pass.
 - Existing DOM IDs and `data-act` attributes are integration contracts for the current TypeScript event handlers. Do not rename or remove them without a dedicated compatibility change.
 - Light theme is the only supported theme in this decision. No theme toggle or dark palette is introduced.
@@ -57,7 +60,9 @@ The current overview keeps all existing inventory and edit affordances. The wide
 - [ ] Reset returns to the original Excel baseline after confirmation.
 - [ ] Notes and all source references render and links open safely.
 - [ ] Layout checked at 1440px, 1024px, 768px, 390px; keyboard focus and reduced-motion behavior checked.
-- [ ] Production build, lint, API smoke tests, and manual browser regression pass.
+- [x] Production build and ESLint pass in GitHub Actions (confirm latest run before merge).
+- [ ] API smoke tests and authenticated mutation regression pass.
+- [ ] Manual interaction regression on desktop/mobile, keyboard focus, and reduced-motion pass.
 
 ## Verification status
-The source changes are committed to this feature branch. Automated build/lint and live browser regression have not yet been executed in this environment. Do not merge or describe the redesign as production-verified until the checklist is completed.
+The source changes are committed to the feature branch. The Vercel preview renders the redesigned dashboard and all 24 items. GitHub Actions build/lint checks are configured; API mutation and browser interaction regression still require completion. Do not merge or describe the redesign as production-verified until the remaining checklist is completed.
