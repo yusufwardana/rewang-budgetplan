@@ -893,6 +893,7 @@ footer { border-color:var(--line); font-size:12px; }
   <button type="button" class="nav-tab active" data-page="dashboard">Overview</button>
   <button type="button" class="nav-tab" data-page="notes">Asumsi &amp; Catatan</button>
   <button type="button" class="nav-tab" data-page="sources">Referensi Harga</button>
+  <button type="button" class="nav-tab" data-page="settings">Settings</button>
 </nav>
 
 <main class="wrap">
@@ -1036,23 +1037,6 @@ footer { border-color:var(--line); font-size:12px; }
           </div>
         </div>
 
-        <div class="card">
-          <div class="label">SETTINGS</div>
-          <div class="field">
-            <label for="set-ppn">PPN %</label>
-            <input type="number" id="set-ppn" min="0" max="100" step="0.1">
-          </div>
-          <div class="field">
-            <label for="set-cont">Contingency %</label>
-            <input type="number" id="set-cont" min="0" max="100" step="0.1">
-          </div>
-          <div class="field" style="margin-bottom:0">
-            <label for="set-kurs">Kurs USD (Rp)</label>
-            <input type="number" id="set-kurs" min="0" step="1">
-            <div class="muted-note">Mengubah kurs tidak mengubah otomatis harga satuan Rupiah yang sudah terkonversi.</div>
-          </div>
-          <div class="saved-msg" id="saved-msg"></div>
-        </div>
       </aside>
     </div>
   </div>
