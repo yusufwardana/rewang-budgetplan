@@ -41,6 +41,7 @@ function writeStoredToken(token: string | null): void {
 }
 
 let state: RabState = structuredClone(DEFAULT_DATA);
+let persistedState: RabState = structuredClone(DEFAULT_DATA);
 let authToken: string | null = readStoredToken();
 let authStatus: AuthStatus = { claimed: false, envManaged: false, authenticated: false };
 let isSaving = false;
@@ -85,13 +86,13 @@ function updateAuthUI(): void {
   const saveButton = el<HTMLButtonElement>('btn-save');
 
   const unlocked = Boolean(authToken && authStatus.authenticated);
-  simBanner.hidden = !isDirty;
+  simBanner.hidden = !isDirty && !isLocalSim;
   saveButton.disabled = !unlocked || !isDirty || isSaving;
   saveButton.textContent = isSaving ? 'MENYIMPAN…' : 'SIMPAN PERUBAHAN';
 
   if (unlocked) {
     badge.className = isSaving ? 'status syncing' : 'status';
-    badge.textContent = isSaving ? '● SAVING_TO_SUPABASE...' : '● SUPABASE_POSTGRES_CONNECTED';
+    badge.textContent = isSaving ? '● UPDATING_DRAFT...' : '● SUPABASE_POSTGRES_CONNECTED';
     desc.textContent = 'Mode edit aktif — perubahan hanya tersimpan setelah tombol Simpan ditekan.';
     form.style.display = 'none';
     btnLock.style.display = 'inline-block';
@@ -174,6 +175,7 @@ function isUnlocked(): boolean {
 
 function enterLocalSim(): void {
   isLocalSim = true;
+  isDirty = true;
   render();
   initControls();
   updateAuthUI();
@@ -198,6 +200,25 @@ async function runMutation(fn: () => Promise<RabState>): Promise<void> {
   }
 }
 
+function enqueueDraftDiff(): void {
+  const before = persistedState;
+  const after = state;
+  if (JSON.stringify(before.pengaturan) !== JSON.stringify(after.pengaturan)) pendingMutations.push({ url: '/api/rab/settings', options: { method: 'PATCH', body: JSON.stringify({ ppn: after.pengaturan.ppn, contingency: after.pengaturan.contingency, kurs_usd_idr: after.pengaturan.kurs_usd_idr }) } });
+  if (before.hosting_terpilih !== after.hosting_terpilih || before.hosting_override !== after.hosting_override) {
+    const a2 = after.items.find(x => x.kode === 'A2');
+    pendingMutations.push({ url: '/api/rab/hosting', options: { method: 'PATCH', body: JSON.stringify({ hosting_terpilih: after.hosting_terpilih ?? '', hosting_override: after.hosting_override ?? null, a2_harga_satuan: a2?.harga_satuan }) } });
+  }
+  const afterIds = new Set(after.items.map(x => x.id));
+  for (const old of before.items) if (!afterIds.has(old.id)) pendingMutations.push({ url: `/api/rab/items/${encodeURIComponent(old.id)}`, options: { method: 'DELETE' } });
+  for (const item of after.items) {
+    if (item.id.startsWith('local-')) { const { id, opsi_varian, ...payload } = item; pendingMutations.push({ url: '/api/rab/items', options: { method: 'POST', body: JSON.stringify(payload) } }); continue; }
+    const old = before.items.find(x => x.id === item.id); if (!old) continue;
+    const patch: Record<string, unknown> = {};
+    for (const key of ['status','volume','harga_satuan','ppn','varian_terpilih'] as const) if (old[key] !== item[key]) patch[key] = item[key];
+    if (Object.keys(patch).length) pendingMutations.push({ url: `/api/rab/items/${encodeURIComponent(item.id)}`, options: { method: 'PATCH', body: JSON.stringify(patch) } });
+  }
+}
+
 async function saveDraft(): Promise<void> {
   if (!requireUnlocked() || !isDirty || isSaving) return;
   isSaving = true; updateAuthUI();
@@ -208,8 +229,14 @@ async function saveDraft(): Promise<void> {
       await apiRequest<RabState>(next.url, next.options);
       pendingMutations.shift();
     }
+    if (!pendingMutations.length) enqueueDraftDiff();
+    while (pendingMutations.length) {
+      const next = pendingMutations[0];
+      await apiRequest<RabState>(next.url, next.options);
+      pendingMutations.shift();
+    }
     const fresh = await apiRequest<RabState>('/api/rab');
-    state = fresh; isDirty = false; isLocalSim = false;
+    state = fresh; persistedState = structuredClone(fresh); isDirty = false; isLocalSim = false;
     initControls(); render();
     showSavedMessage('TERSIMPAN ke Supabase PostgreSQL.');
   } catch (err) {
@@ -230,6 +257,7 @@ async function reloadFromDb(): Promise<void> {
       apiRequest<RabState>('/api/rab'),
       apiRequest<AuthStatus>('/api/auth/status')
     ]);
+    persistedState = structuredClone(rab);
     if (!isDirty) state = rab;
     authStatus = status;
     if (!status.authenticated) {
@@ -743,22 +771,9 @@ el('tbody').addEventListener('change', (e) => {
   }
 
   render();
-
-  const timerKey = `${it.id}:${act}`;
-  const existingTimer = itemInputTimers.get(timerKey);
-  if (existingTimer) window.clearTimeout(existingTimer);
-  const timer = window.setTimeout(() => {
-    itemInputTimers.delete(timerKey);
-    void runMutation(() =>
-      apiRequest<RabState>(`/api/rab/items/${encodeURIComponent(it.id)}`, {
-        method: 'PATCH',
-        body: JSON.stringify(
-          act === 'vol' ? { volume: v } : { harga_satuan: v, varian_terpilih: '' }
-        )
-      })
-    );
-  }, 300);
-  itemInputTimers.set(timerKey, timer);
+  void runMutation(() => apiRequest<RabState>(`/api/rab/items/${encodeURIComponent(it.id)}`, {
+    method: 'PATCH', body: JSON.stringify(act === 'vol' ? { volume: v } : { harga_satuan: v, varian_terpilih: '' })
+  }));
 });
 
 el('btn-add').addEventListener('click', () => {
