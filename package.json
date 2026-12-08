@@ -11,7 +11,8 @@
     "build": "vite build",
     "start": "NODE_ENV=production tsx server.ts",
     "lint": "eslint .",
-    "test:api": "tsx scripts/regression-api.mjs"
+    "test:api": "tsx scripts/regression-api.mjs",
+    "test:manual-save": "node scripts/regression-manual-save.mjs"
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
