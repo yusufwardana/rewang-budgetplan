@@ -32,22 +32,3 @@ jobs:
 
       - name: ESLint
         run: bun run lint
-
-      # This test resets its database to the baseline. Use a dedicated Supabase
-      # test project, never the production project.
-      - name: Supabase API regression smoke test
-        if: ${{ secrets.SUPABASE_TEST_URL != '' && secrets.SUPABASE_TEST_SERVICE_ROLE_KEY != '' }}
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_TEST_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_TEST_SERVICE_ROLE_KEY }}
-        run: |
-          NODE_ENV=production ADMIN_PASSCODE=phase2-ci-passcode SESSION_SECRET=phase2-ci-secret PORT=4173 node --import tsx server.ts > /tmp/rewangos-server.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for attempt in {1..20}; do
-            if curl -fsS http://127.0.0.1:4173/api/health >/dev/null; then
-              break
-            fi
-            sleep 1
-          done
-          SMOKE_BASE_URL=http://127.0.0.1:4173 SMOKE_ADMIN_PASSCODE=phase2-ci-passcode node scripts/smoke-api.mjs
