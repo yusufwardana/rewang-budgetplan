@@ -503,6 +503,10 @@ el<HTMLButtonElement>('btn-logout').addEventListener('click', () => {
 });
 
 el<HTMLButtonElement>('btn-sim-reset').addEventListener('click', () => {
+  if (isDirty && !window.confirm('Buang semua perubahan draf yang belum disimpan dan muat ulang data Supabase?')) return;
+  pendingMutations.length = 0;
+  isDirty = false;
+  isLocalSim = false;
   void reloadFromDb();
 });
 
