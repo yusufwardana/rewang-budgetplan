@@ -205,8 +205,8 @@ export async function getRabState(): Promise<RabState> {
     if (r.kode === 'A2') {
       varianTerpilih = cloned.hosting_override != null ? '' : (cloned.hosting_terpilih || varianTerpilih);
       const matched = cloned.opsi_hosting.find((h) => h.nama === cloned.hosting_terpilih);
-      if (matched) {
-        itemTitle = cloned.hosting_override != null ? `${matched.nama} (Custom)` : matched.nama;
+      if (matched && varianTerpilih) {
+        itemTitle = matched.nama;
         itemKeterangan = `${matched.jenis} — ${matched.spesifikasi}. ${matched.catatan}`;
         itemSumber = matched.sumber;
         itemUrl = safeHttpUrl(matched.sumber);
@@ -285,26 +285,70 @@ export async function createItem(input: Record<string, unknown>): Promise<RabSta
   return getRabState();
 }
 
-export async function patchItem(rawId: string, patch: { status?: unknown; volume?: unknown; harga_satuan?: unknown; ppn?: unknown; varian_terpilih?: unknown }): Promise<RabState | null> {
+export async function patchItem(
+  rawId: string,
+  patch: {
+    kode?: unknown;
+    status?: unknown;
+    kategori?: unknown;
+    item?: unknown;
+    keterangan?: unknown;
+    volume?: unknown;
+    satuan?: unknown;
+    harga_satuan?: unknown;
+    kelompok?: unknown;
+    pola_biaya?: unknown;
+    basis_harga?: unknown;
+    sumber?: unknown;
+    url_sumber?: unknown;
+    ppn?: unknown;
+    varian_terpilih?: unknown;
+  }
+): Promise<RabState | null> {
   const id = sanitizeItemId(rawId);
   const rows = await tableRequest<ItemRow[]>('rab_items', `select=*&id=eq.${encodeURIComponent(id)}&limit=1`);
   const existing = rows[0];
   if (!existing) return null;
+  const nextKode = patch.kode !== undefined ? clampStr(patch.kode, 24, existing.kode) : existing.kode;
   const nextStatus = patch.status !== undefined ? normalizeStatus(patch.status) : existing.status;
+  const nextKategori = patch.kategori !== undefined ? normalizeKategori(patch.kategori) : normalizeKategori(existing.kategori);
+  const nextItem = patch.item !== undefined ? clampStr(patch.item, 200, existing.item) : existing.item;
+  const nextKeterangan = patch.keterangan !== undefined ? clampStr(patch.keterangan, 1000, '') : existing.keterangan;
   const nextVolume = patch.volume !== undefined ? clampNum(patch.volume, 0, 1000000000, existing.volume) : existing.volume;
+  const nextSatuan = patch.satuan !== undefined ? clampStr(patch.satuan, 40, existing.satuan) : existing.satuan;
   const nextHarga = patch.harga_satuan !== undefined ? clampNum(patch.harga_satuan, 0, 100000000000, existing.harga_satuan) : existing.harga_satuan;
+  const nextKelompok = patch.kelompok !== undefined ? normalizeKelompok(patch.kelompok) : normalizeKelompok(existing.kelompok);
+  const nextPola = patch.pola_biaya !== undefined ? clampStr(patch.pola_biaya, 60, existing.pola_biaya) : existing.pola_biaya;
+  const nextBasis = patch.basis_harga !== undefined ? clampStr(patch.basis_harga, 80, existing.basis_harga) : existing.basis_harga;
+  const nextSumber = patch.sumber !== undefined ? clampStr(patch.sumber, 500, existing.sumber) : existing.sumber;
+  const nextUrl = patch.url_sumber !== undefined ? safeHttpUrl(patch.url_sumber) : safeHttpUrl(existing.url_sumber);
   const nextPpn = patch.ppn !== undefined ? normalizePpn(patch.ppn) : existing.ppn;
   const nextVarian = patch.varian_terpilih !== undefined ? (typeof patch.varian_terpilih === 'string' ? patch.varian_terpilih.trim().slice(0, 120) : '') : existing.varian_terpilih;
   const update: Record<string, unknown> = {
-    status: nextStatus, volume: nextVolume, harga_satuan: nextHarga, ppn: nextPpn,
-    varian_terpilih: nextVarian, updated_at: new Date().toISOString()
+    kode: nextKode,
+    status: nextStatus,
+    kategori: nextKategori,
+    item: nextItem,
+    keterangan: nextKeterangan,
+    volume: nextVolume,
+    satuan: nextSatuan,
+    harga_satuan: nextHarga,
+    kelompok: nextKelompok,
+    pola_biaya: nextPola,
+    basis_harga: nextBasis,
+    sumber: nextSumber,
+    url_sumber: nextUrl,
+    ppn: nextPpn,
+    varian_terpilih: nextVarian,
+    updated_at: new Date().toISOString()
   };
   if (patch.varian_terpilih !== undefined && nextVarian) {
     const chosen = getVariantsForItem(existing.kode, DEFAULT_DATA.opsi_hosting).find((v) => v.nama === nextVarian);
-    if (chosen?.item_title) update.item = chosen.item_title;
+    if (chosen?.item_title && patch.item === undefined) update.item = chosen.item_title;
     if (existing.kode === 'A2' && chosen) {
-      if (chosen.keterangan) update.keterangan = chosen.keterangan;
-      if (chosen.sumber) { update.sumber = chosen.sumber; update.url_sumber = safeHttpUrl(chosen.sumber); }
+      if (chosen.keterangan && patch.keterangan === undefined) update.keterangan = chosen.keterangan;
+      if (chosen.sumber && patch.sumber === undefined) update.sumber = chosen.sumber;
+      if (chosen.sumber && patch.url_sumber === undefined) update.url_sumber = safeHttpUrl(chosen.sumber);
     }
   }
   await tableRequest('rab_items', `id=eq.${encodeURIComponent(id)}`, {

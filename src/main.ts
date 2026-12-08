@@ -1,5 +1,5 @@
 import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from './defaultData';
-import type { CategoryName, ItemKelompok, ItemPpn, RabItem, RabState } from './types';
+import type { CategoryName, ItemKelompok, ItemPpn, ItemStatus, RabItem, RabState } from './types';
 
 interface AuthStatus {
   claimed: boolean;
@@ -59,6 +59,7 @@ let isDirty = false;
 let isFlushingMutations = false;
 const pendingMutations: Array<{ url: string; options: RequestInit }> = [];
 let pendingDeleteItemId: string | null = null;
+let pendingEditItemId: string | null = null;
 let pendingConfirmReset = false;
 let resetConfirmTimer: number | null = null;
 let pendingConfirmSimReset = false;
@@ -167,9 +168,9 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
             Object.assign(item, payload);
             if (typeof payload.varian_terpilih === 'string' && payload.varian_terpilih) {
               const variant = item.opsi_varian?.find(option => option.nama === payload.varian_terpilih);
-              if (variant?.item_title) item.item = variant.item_title;
-              if (variant?.keterangan) item.keterangan = variant.keterangan;
-              if (variant?.sumber) { item.sumber = variant.sumber; item.url_sumber = safeHref(variant.sumber); }
+              if (variant?.item_title && payload.item === undefined) item.item = variant.item_title;
+              if (variant?.keterangan && payload.keterangan === undefined) item.keterangan = variant.keterangan;
+              if (variant?.sumber && payload.sumber === undefined) { item.sumber = variant.sumber; item.url_sumber = safeHref(variant.sumber); }
             }
           }
         }
@@ -256,7 +257,7 @@ function enqueueDraftDiff(): void {
     if (item.id.startsWith('local-')) { const payload: Record<string, unknown> = { ...item }; delete payload.id; delete payload.opsi_varian; pendingMutations.push({ url: '/api/rab/items', options: { method: 'POST', body: JSON.stringify(payload) } }); continue; }
     const old = before.items.find(x => x.id === item.id); if (!old) continue;
     const patch: Record<string, unknown> = {};
-    for (const key of ['status','volume','harga_satuan','ppn','varian_terpilih'] as const) if (old[key] !== item[key]) patch[key] = item[key];
+    for (const key of ['kode','status','kategori','item','keterangan','volume','satuan','harga_satuan','kelompok','pola_biaya','basis_harga','sumber','url_sumber','ppn','varian_terpilih'] as const) if (old[key] !== item[key]) patch[key] = item[key];
     if (Object.keys(patch).length) pendingMutations.push({ url: `/api/rab/items/${encodeURIComponent(item.id)}`, options: { method: 'PATCH', body: JSON.stringify(patch) } });
   }
 }
@@ -517,7 +518,7 @@ function renderTable(): void {
         : '';
 
     html += `<tr>
-      <td><button type="button" class="btn btn-sm" data-act="toggle" data-i="${i}"><span class="pill ${it.status === 'Aktif' ? 'active' : ''}">${it.status === 'Aktif' ? 'Aktif' : 'Nonaktif'}</span></button></td>
+      <td><div class="row-status-actions"><button type="button" class="btn btn-sm" data-act="toggle" data-i="${i}"><span class="pill ${it.status === 'Aktif' ? 'active' : ''}">${it.status === 'Aktif' ? 'Aktif' : 'Nonaktif'}</span></button><button type="button" class="btn btn-sm" data-act="edit" data-i="${i}">Edit</button></div></td>
       <td><span class="row-code">${esc(it.kode)}</span><div class="row-sub">${esc(it.kelompok)}</div></td>
       <td><div style="font-weight:700">${esc(it.item)}${variantTag}</div>${variantBlock}<details><summary>Detail</summary>${esc(it.keterangan)}${variantDetail}<br>Pola: ${esc(it.pola_biaya)} · Basis: ${esc(it.basis_harga)}<br>${esc(it.sumber)}${href ? `<br><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">Sumber harga</a>` : ''}</details></td>
       <td>${esc(it.kategori)}</td>
@@ -583,12 +584,13 @@ function initControls(): void {
 
   const fc = el<HTMLSelectElement>('f-cat');
   const nc = el<HTMLSelectElement>('n-cat');
+  const ec = el<HTMLSelectElement>('e-cat');
   const prevFc = fc.value;
-  fc.innerHTML =
-    '<option value="">Semua kategori</option>' +
-    CATEGORIES.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  const catOptionsHtml = CATEGORIES.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  fc.innerHTML = '<option value="">Semua kategori</option>' + catOptionsHtml;
   fc.value = prevFc;
-  nc.innerHTML = CATEGORIES.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  nc.innerHTML = catOptionsHtml;
+  ec.innerHTML = catOptionsHtml;
 
   el('notes').innerHTML = state.catatan.map((n) => `<li>${esc(n)}</li>`).join('');
 
@@ -809,6 +811,8 @@ el('tbody').addEventListener('click', (e) => {
         body: JSON.stringify({ ppn: nextPpn })
       })
     );
+  } else if (act === 'edit') {
+    openEditModal(it);
   } else if (act === 'del') {
     if (authStatus.supabaseConfigured !== false && !requireUnlocked()) return;
     openDeleteModal(it);
@@ -840,8 +844,9 @@ el<HTMLDivElement>('del-modal').addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !el<HTMLDivElement>('del-modal').hidden) {
-    closeDeleteModal();
+  if (e.key === 'Escape') {
+    if (!el<HTMLDivElement>('del-modal').hidden) closeDeleteModal();
+    if (!el<HTMLDivElement>('edit-modal').hidden) closeEditModal();
   }
 });
 
@@ -861,6 +866,139 @@ el<HTMLButtonElement>('btn-del-confirm').addEventListener('click', () => {
   void runMutation(() =>
     apiRequest<RabState>(`/api/rab/items/${encodeURIComponent(id)}`, {
       method: 'DELETE'
+    })
+  );
+});
+
+function openEditModal(it: RabItem): void {
+  pendingEditItemId = it.id;
+  el('edit-error').textContent = '';
+  el<HTMLInputElement>('e-kode').value = it.kode;
+  el<HTMLSelectElement>('e-status').value = it.status;
+  el<HTMLInputElement>('e-item').value = it.item;
+  el<HTMLSelectElement>('e-cat').value = it.kategori;
+  el<HTMLSelectElement>('e-kel').value = it.kelompok;
+  el<HTMLInputElement>('e-vol').value = String(it.volume);
+  el<HTMLInputElement>('e-sat').value = it.satuan;
+  el<HTMLInputElement>('e-harga').value = String(it.harga_satuan);
+  el<HTMLSelectElement>('e-ppn').value = it.ppn;
+  el<HTMLInputElement>('e-pola').value = it.pola_biaya;
+  el<HTMLInputElement>('e-basis').value = it.basis_harga;
+  el<HTMLTextAreaElement>('e-ket').value = it.keterangan;
+  el<HTMLInputElement>('e-sumber').value = it.sumber;
+  el<HTMLInputElement>('e-url').value = it.url_sumber;
+  const modal = el<HTMLDivElement>('edit-modal');
+  modal.hidden = false;
+  el<HTMLInputElement>('e-item').focus();
+}
+
+function closeEditModal(): void {
+  pendingEditItemId = null;
+  el('edit-error').textContent = '';
+  el<HTMLDivElement>('edit-modal').hidden = true;
+}
+
+el<HTMLButtonElement>('btn-edit-cancel').addEventListener('click', closeEditModal);
+
+el<HTMLDivElement>('edit-modal').addEventListener('click', (e) => {
+  if (e.target === el('edit-modal')) {
+    closeEditModal();
+  }
+});
+
+el<HTMLFormElement>('edit-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = pendingEditItemId;
+  if (!id) return;
+  const it = state.items.find((x) => x.id === id);
+  if (!it) {
+    closeEditModal();
+    return;
+  }
+
+  const kode = el<HTMLInputElement>('e-kode').value.trim().slice(0, 24);
+  const item = el<HTMLInputElement>('e-item').value.trim().slice(0, 200);
+  if (!kode || !item) {
+    el('edit-error').textContent = 'Kode dan nama item wajib diisi.';
+    return;
+  }
+
+  const status = el<HTMLSelectElement>('e-status').value as ItemStatus;
+  const kategori = el<HTMLSelectElement>('e-cat').value as CategoryName;
+  const kelompok = el<HTMLSelectElement>('e-kel').value as ItemKelompok;
+  const volume = Math.max(0, parseFloat(el<HTMLInputElement>('e-vol').value) || 0);
+  const satuan = (el<HTMLInputElement>('e-sat').value.trim() || 'paket').slice(0, 40);
+  const harga_satuan = Math.max(0, parseFloat(el<HTMLInputElement>('e-harga').value) || 0);
+  const ppn = el<HTMLSelectElement>('e-ppn').value as ItemPpn;
+  const pola_biaya = el<HTMLInputElement>('e-pola').value.trim().slice(0, 60);
+  const basis_harga = el<HTMLInputElement>('e-basis').value.trim().slice(0, 80);
+  const keterangan = el<HTMLTextAreaElement>('e-ket').value.trim().slice(0, 1000);
+  const sumber = el<HTMLInputElement>('e-sumber').value.trim().slice(0, 500);
+  const rawUrl = el<HTMLInputElement>('e-url').value.trim().slice(0, 500);
+  if (rawUrl && !/^https?:\/\//i.test(rawUrl)) {
+    el('edit-error').textContent = 'URL sumber harus diawali http:// atau https://';
+    return;
+  }
+  const url_sumber = safeHref(rawUrl);
+
+  const matchedVariant = it.opsi_varian?.find((v) => v.nama === it.varian_terpilih);
+  const keepVariant =
+    Boolean(matchedVariant) &&
+    harga_satuan === matchedVariant?.harga_satuan &&
+    (!matchedVariant?.item_title || item === matchedVariant.item_title);
+  const varian_terpilih = keepVariant ? (it.varian_terpilih ?? '') : '';
+
+  closeEditModal();
+
+  if (!isUnlocked()) {
+    Object.assign(it, {
+      kode,
+      status,
+      kategori,
+      item,
+      keterangan,
+      volume,
+      satuan,
+      harga_satuan,
+      kelompok,
+      pola_biaya,
+      basis_harga,
+      sumber,
+      url_sumber,
+      ppn,
+      varian_terpilih
+    });
+    if (it.kode === 'A2' && !keepVariant) {
+      state.hosting_override = harga_satuan;
+    }
+    enterLocalSim();
+    return;
+  }
+
+  if (it.kode === 'A2' && !keepVariant) {
+    state.hosting_override = harga_satuan;
+  }
+
+  void runMutation(() =>
+    apiRequest<RabState>(`/api/rab/items/${encodeURIComponent(it.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        kode,
+        status,
+        kategori,
+        item,
+        keterangan,
+        volume,
+        satuan,
+        harga_satuan,
+        kelompok,
+        pola_biaya,
+        basis_harga,
+        sumber,
+        url_sumber,
+        ppn,
+        varian_terpilih
+      })
     })
   );
 });

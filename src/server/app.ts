@@ -119,8 +119,21 @@ apiApp.post('/api/rab/items', requireAuth, asyncRoute(async (req, res) => {
 
 apiApp.patch('/api/rab/items/:id', requireAuth, asyncRoute(async (req, res) => {
   const state = await patchItem(String(req.params.id ?? ''), {
-    status: req.body?.status, volume: req.body?.volume, harga_satuan: req.body?.harga_satuan,
-    ppn: req.body?.ppn, varian_terpilih: req.body?.varian_terpilih
+    kode: req.body?.kode,
+    status: req.body?.status,
+    kategori: req.body?.kategori,
+    item: req.body?.item,
+    keterangan: req.body?.keterangan,
+    volume: req.body?.volume,
+    satuan: req.body?.satuan,
+    harga_satuan: req.body?.harga_satuan,
+    kelompok: req.body?.kelompok,
+    pola_biaya: req.body?.pola_biaya,
+    basis_harga: req.body?.basis_harga,
+    sumber: req.body?.sumber,
+    url_sumber: req.body?.url_sumber,
+    ppn: req.body?.ppn,
+    varian_terpilih: req.body?.varian_terpilih
   });
   if (!state) { res.status(404).json({ error: 'Item tidak ditemukan.' }); return; }
   res.json(state);
