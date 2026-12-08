@@ -32,5 +32,7 @@ jobs:
 
       - name: API regression (isolated Supabase REST mock)
         run: bun run test:api
+      - name: Manual-save regression
+        run: bun run test:manual-save
       - name: ESLint
         run: bun run lint
