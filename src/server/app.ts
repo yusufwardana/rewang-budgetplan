@@ -44,7 +44,7 @@ apiApp.use(express.json({ limit: '256kb' }));
 
 apiApp.get('/api/health', asyncRoute(async (_req, res) => {
   const info = await getDbInfo();
-  res.json({ ok: true, storage: 'supabase-postgres', itemsCount: info.itemsCount, ephemeralWarning: false });
+  res.json({ ok: true, storage: 'supabase-postgres', projectRef: info.projectRef, itemsCount: info.itemsCount, ephemeralWarning: false });
 }));
 
 apiApp.get('/api/auth/status', asyncRoute(async (req, res) => {
