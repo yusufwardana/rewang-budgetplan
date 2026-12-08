@@ -18,7 +18,7 @@ export default [
     }
   },
   {
-    files: ['server.ts', 'api/**/*.ts', 'src/server/**/*.ts'],
+    files: ['server.ts', 'api/**/*.ts', 'src/server/**/*.ts', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: {
         ...globals.node
