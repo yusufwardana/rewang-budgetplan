@@ -518,15 +518,15 @@ function renderTable(): void {
         : '';
 
     html += `<tr>
-      <td><div class="row-status-actions"><button type="button" class="btn btn-sm" data-act="toggle" data-i="${i}"><span class="pill ${it.status === 'Aktif' ? 'active' : ''}">${it.status === 'Aktif' ? 'Aktif' : 'Nonaktif'}</span></button><button type="button" class="btn btn-sm" data-act="edit" data-i="${i}">Edit</button></div></td>
+      <td><div class="row-status-actions"><button type="button" class="btn btn-sm" data-act="toggle" data-i="${i}"><span class="pill ${it.status === 'Aktif' ? 'active' : ''}">${it.status === 'Aktif' ? 'Aktif' : 'Nonaktif'}</span></button><button type="button" class="btn btn-sm" data-act="edit" data-i="${i}">Edit</button></div><span class="print-only pill ${it.status === 'Aktif' ? 'active' : ''}">${it.status === 'Aktif' ? 'Aktif' : 'Nonaktif'}</span></td>
       <td><span class="row-code">${esc(it.kode)}</span><div class="row-sub">${esc(it.kelompok)}</div></td>
       <td><div style="font-weight:700">${esc(it.item)}${variantTag}</div>${variantBlock}<details><summary>Detail</summary>${esc(it.keterangan)}${variantDetail}<br>Pola: ${esc(it.pola_biaya)} · Basis: ${esc(it.basis_harga)}<br>${esc(it.sumber)}${href ? `<br><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">Sumber harga</a>` : ''}</details></td>
       <td>${esc(it.kategori)}</td>
-      <td class="num"><input class="vol" type="number" min="0" step="any" value="${it.volume}" data-act="vol" data-i="${i}"></td>
+      <td class="num"><input class="vol" type="number" min="0" step="any" value="${it.volume}" data-act="vol" data-i="${i}"><span class="print-only">${it.volume}</span></td>
       <td>${esc(it.satuan)}</td>
-      <td class="num"><input type="number" min="0" step="any" value="${it.harga_satuan}" data-act="harga" data-i="${i}"></td>
+      <td class="num"><input type="number" min="0" step="any" value="${it.harga_satuan}" data-act="harga" data-i="${i}"><span class="print-only">${fmtRp(it.harga_satuan)}</span></td>
       <td class="num"><span class="amount-chip">${fmtRp(amt)}</span></td>
-      <td><button type="button" class="btn btn-sm" data-act="ppn" data-i="${i}">${esc(it.ppn)}</button></td>
+      <td><button type="button" class="btn btn-sm" data-act="ppn" data-i="${i}">${esc(it.ppn)}</button><span class="print-only">${esc(it.ppn)}</span></td>
       <td><button type="button" class="btn btn-sm btn-danger" data-act="del" data-i="${i}">Hapus</button></td></tr>`;
   });
 

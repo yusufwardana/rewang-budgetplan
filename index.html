@@ -1164,11 +1164,223 @@ footer {
   .btn-sm { min-height: 36px; }
 }
 
+.print-only { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Print / A4 Layout */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+    color: #111827;
+    font-size: 11px;
+    line-height: 1.4;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  nav.sidebar-nav,
+  .sidebar-nav,
+  button,
+  .btn,
+  input,
+  select,
+  textarea,
+  .toolbar,
+  .sim-banner,
+  .actions-bar,
+  .row-status-actions,
+  .no-print,
+  .modal-backdrop,
+  details summary {
+    display: none !important;
+  }
+
+  .print-only {
+    display: inline !important;
+  }
+
+  .app-shell {
+    display: block;
+    max-width: none;
+    min-height: auto;
+    border-radius: 0;
+    box-shadow: none;
+    border: 0;
+    background: #ffffff;
+    overflow: visible;
+  }
+
+  .shell-main,
+  main.wrap {
+    padding: 0;
+    background: #ffffff;
+  }
+
+  header.workspace-bar {
+    padding: 0 0 10px;
+    margin-bottom: 12px;
+    background: #ffffff;
+    border-bottom: 1.5px solid #cbd5e1;
+  }
+
+  .workspace-bar h1 {
+    font-size: 17px;
+  }
+
+  .taste-overview-band {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .panel-alabaster,
+  .panel-frosted,
+  .card,
+  .hero-balance-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: none;
+    padding: 12px;
+  }
+
+  .hero-balance-val {
+    font-size: 18px;
+  }
+
+  .action-tiles-grid {
+    gap: 8px;
+  }
+
+  .color-tile {
+    border-radius: 8px;
+    padding: 9px 10px;
+    min-height: auto;
+    box-shadow: none;
+  }
+
+  .color-tile-val {
+    font-size: 12px;
+  }
+
+  .donut-body {
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .donut-wrap,
+  .donut-svg {
+    width: 132px;
+    height: 132px;
+  }
+
+  .donut-center-val {
+    font-size: 11px;
+  }
+
+  .donut-legend-grid {
+    gap: 8px 10px;
+  }
+
+  .legend-val {
+    font-size: 11px;
+  }
+
+  .legend-lbl {
+    font-size: 10px;
+  }
+
+  .page-intro {
+    margin-bottom: 10px;
+    break-inside: avoid;
+  }
+
+  .card-head {
+    margin-bottom: 8px;
+    break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+  }
+
+  table {
+    width: 100%;
+    min-width: 0;
+    font-size: 10px;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  th {
+    background: #f1f5f9;
+    padding: 6px 6px;
+    font-size: 9.5px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  td {
+    padding: 6px 6px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  tfoot td {
+    background: #f8fafc;
+    padding: 7px 6px;
+    border-top: 1px solid #cbd5e1;
+  }
+
+  .amount-chip {
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+
+  .chart-bar {
+    width: 48px;
+  }
+
+  details {
+    margin-top: 3px;
+    font-size: 9.5px;
+  }
+
+  #page-dashboard table th:last-child,
+  #page-dashboard table tbody td:last-child,
+  #page-dashboard table tfoot td:last-child {
+    display: none;
+  }
+
+  footer {
+    margin-top: 14px;
+    padding-top: 8px;
+    font-size: 10px;
+    break-inside: avoid;
   }
 }
 </style>
@@ -1339,7 +1551,7 @@ footer {
               <table>
                 <thead>
                   <tr>
-                    <th>Status / Edit</th>
+                    <th><span class="no-print">Status / Edit</span><span class="print-only">Status</span></th>
                     <th>Kode</th>
                     <th>Item &amp; Varian</th>
                     <th>Kategori</th>
@@ -1366,7 +1578,7 @@ footer {
             </div>
           </div>
 
-          <div class="card">
+          <div class="card no-print">
             <div class="card-head" style="margin-bottom:12px">
               <h2>Tambah Item</h2>
             </div>
