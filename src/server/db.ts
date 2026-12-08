@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from '../defaultData';
+import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from '../defaultData.js';
 import type { CategoryName, ItemKelompok, ItemPpn, ItemStatus, RabItem, RabState } from '../types';
 
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, '');
