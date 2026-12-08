@@ -1,107 +1,42 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from '../defaultData';
+import { CATEGORIES, DEFAULT_DATA, getVariantsForItem } from '../defaultData.js';
 import type { CategoryName, ItemKelompok, ItemPpn, ItemStatus, RabItem, RabState } from '../types';
 
-// Vercel serverless filesystem is read-only except /tmp, and even /tmp
-// has proven unreliable for node:sqlite in this deployment
-// (SQLITE_CANTOPEN on every cold start). So try candidates in order and
-// fall back to an in-memory DB seeded from DEFAULT_DATA — the dashboard
-// then always shows the 24 baseline items. Edits live only as long as
-// the function instance stays warm (same limitation as /tmp); durable
-// storage needs a persistent database, which is out of scope here.
-let DB_PATH = ':memory:';
+const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, '');
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-function openDb(): DatabaseSync {
-  const candidates: string[] = [];
-  const configured = process.env.SQLITE_PATH?.trim();
-  if (configured) candidates.push(path.resolve(configured));
-  candidates.push('/tmp/rab.db');
-  candidates.push(path.resolve(process.cwd(), 'data', 'rab.db'));
-  for (const candidate of candidates) {
-    try {
-      fs.mkdirSync(path.dirname(candidate), { recursive: true });
-      DB_PATH = candidate;
-      return new DatabaseSync(candidate);
-    } catch {
-      // try the next candidate
-    }
+function requireSupabaseConfig(): { url: string; key: string } {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.');
   }
-  return new DatabaseSync(':memory:');
+  return { url: SUPABASE_URL, key: SUPABASE_SERVICE_ROLE_KEY };
 }
 
-const db = openDb();
-db.exec('PRAGMA journal_mode = WAL;');
-db.exec('PRAGMA foreign_keys = ON;');
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS rab_settings (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    judul TEXT NOT NULL,
-    periode TEXT NOT NULL,
-    ppn REAL NOT NULL,
-    contingency REAL NOT NULL,
-    kurs_usd_idr REAL NOT NULL,
-    catatan_kurs TEXT NOT NULL,
-    hosting_terpilih TEXT NOT NULL,
-    hosting_override REAL,
-    updated_at TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS rab_items (
-    id TEXT PRIMARY KEY,
-    kode TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('Aktif', 'Nonaktif')),
-    kategori TEXT NOT NULL,
-    item TEXT NOT NULL,
-    keterangan TEXT NOT NULL,
-    volume REAL NOT NULL,
-    satuan TEXT NOT NULL,
-    harga_satuan REAL NOT NULL,
-    kelompok TEXT NOT NULL CHECK (kelompok IN ('Inti', 'Opsional')),
-    pola_biaya TEXT NOT NULL,
-    basis_harga TEXT NOT NULL,
-    sumber TEXT NOT NULL,
-    url_sumber TEXT NOT NULL,
-    ppn TEXT NOT NULL CHECK (ppn IN ('Ya', 'Tidak')),
-    is_hosting INTEGER NOT NULL DEFAULT 0,
-    varian_terpilih TEXT NOT NULL DEFAULT '',
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    updated_at TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS app_auth (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    passcode_salt TEXT NOT NULL,
-    passcode_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-`);
-
-function migrateSchema(): void {
-  const cols = db.prepare('PRAGMA table_info(rab_items)').all() as Array<{ name?: string }>;
-  const hasVariantCol = cols.some((c) => c.name === 'varian_terpilih');
-  if (!hasVariantCol) {
-    db.exec("ALTER TABLE rab_items ADD COLUMN varian_terpilih TEXT NOT NULL DEFAULT ''");
-    const backfill = db.prepare(
-      "UPDATE rab_items SET varian_terpilih = ? WHERE id = ? AND varian_terpilih = '' AND ABS(harga_satuan - ?) < 0.001"
-    );
-    for (const it of DEFAULT_DATA.items) {
-      if (it.varian_terpilih) {
-        backfill.run(it.varian_terpilih, sanitizeItemId(it.id || it.kode), it.harga_satuan);
-      }
+async function tableRequest<T>(
+  table: string,
+  query = '',
+  init: RequestInit = {}
+): Promise<T> {
+  const { url, key } = requireSupabaseConfig();
+  const response = await fetch(`${url}/rest/v1/${table}${query ? `?${query}` : ''}`, {
+    ...init,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      ...(init.headers ?? {})
     }
+  });
+  const body = await response.text();
+  if (!response.ok) {
+    throw new Error(`Supabase ${table} request failed (${response.status}): ${body.slice(0, 500)}`);
   }
+  return (body ? JSON.parse(body) : null) as T;
 }
-
-migrateSchema();
 
 function clampStr(value: unknown, maxLen: number, fallback = ''): string {
   const raw = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
-  const safe = raw.length === 0 ? fallback : raw;
-  return safe.slice(0, maxLen);
+  return (raw.length === 0 ? fallback : raw).slice(0, maxLen);
 }
 
 function clampNum(value: unknown, min: number, max: number, fallback = 0): number {
@@ -112,166 +47,108 @@ function clampNum(value: unknown, min: number, max: number, fallback = 0): numbe
 
 function safeHttpUrl(value: unknown): string {
   const s = clampStr(value, 500, '');
-  if (!s) return '';
-  return /^https?:\/\//i.test(s) ? s : '';
+  return s && /^https?:\/\//i.test(s) ? s : '';
 }
 
 export function sanitizeItemId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
-  return cleaned.length > 0 ? cleaned : `item_${Date.now().toString(36)}`;
+  return cleaned || `item_${Date.now().toString(36)}`;
 }
 
 function normalizeKategori(val: unknown): CategoryName {
   return CATEGORIES.includes(val as CategoryName) ? (val as CategoryName) : 'Infrastruktur & Platform';
 }
-
 function normalizeStatus(val: unknown): ItemStatus {
   return val === 'Nonaktif' ? 'Nonaktif' : 'Aktif';
 }
-
 function normalizeKelompok(val: unknown): ItemKelompok {
   return val === 'Opsional' ? 'Opsional' : 'Inti';
 }
-
 function normalizePpn(val: unknown): ItemPpn {
   return val === 'Ya' ? 'Ya' : 'Tidak';
 }
 
-function runInTransaction(fn: () => void): void {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    fn();
-    db.exec('COMMIT');
-  } catch (err) {
-    try {
-      db.exec('ROLLBACK');
-    } catch {
-      // ignore rollback errors
-    }
-    throw err;
-  }
+type SettingsRow = {
+  judul: string; periode: string; ppn: number; contingency: number; kurs_usd_idr: number;
+  catatan_kurs: string; hosting_terpilih: string; hosting_override: number | null;
+};
+type ItemRow = {
+  id: string; kode: string; status: string; kategori: string; item: string; keterangan: string;
+  volume: number; satuan: string; harga_satuan: number; kelompok: string; pola_biaya: string;
+  basis_harga: string; sumber: string; url_sumber: string; ppn: string; is_hosting: boolean;
+  varian_terpilih: string; sort_order: number;
+};
+
+function baselineSettings(): Record<string, unknown> {
+  return {
+    id: 1,
+    judul: DEFAULT_DATA.meta.judul,
+    periode: DEFAULT_DATA.meta.periode,
+    ppn: DEFAULT_DATA.pengaturan.ppn,
+    contingency: DEFAULT_DATA.pengaturan.contingency,
+    kurs_usd_idr: DEFAULT_DATA.pengaturan.kurs_usd_idr,
+    catatan_kurs: DEFAULT_DATA.pengaturan.catatan_kurs,
+    hosting_terpilih: DEFAULT_DATA.hosting_terpilih ?? '',
+    hosting_override: DEFAULT_DATA.hosting_override ?? null,
+    updated_at: new Date().toISOString()
+  };
 }
 
-function writeBaselineData(): void {
+function baselineItems(): Record<string, unknown>[] {
   const now = new Date().toISOString();
-  db.prepare('DELETE FROM rab_items').run();
-  db.prepare('DELETE FROM rab_settings').run();
+  return DEFAULT_DATA.items.map((it, idx) => ({
+    id: sanitizeItemId(it.id || it.kode), kode: it.kode, status: it.status, kategori: it.kategori,
+    item: it.item, keterangan: it.keterangan, volume: it.volume, satuan: it.satuan,
+    harga_satuan: it.harga_satuan, kelompok: it.kelompok, pola_biaya: it.pola_biaya,
+    basis_harga: it.basis_harga, sumber: it.sumber, url_sumber: it.url_sumber,
+    ppn: it.ppn, is_hosting: Boolean(it.is_hosting), varian_terpilih: it.varian_terpilih ?? '',
+    sort_order: idx, updated_at: now
+  }));
+}
 
-  db.prepare(`
-    INSERT INTO rab_settings (
-      id, judul, periode, ppn, contingency, kurs_usd_idr,
-      catatan_kurs, hosting_terpilih, hosting_override, updated_at
-    ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    DEFAULT_DATA.meta.judul,
-    DEFAULT_DATA.meta.periode,
-    DEFAULT_DATA.pengaturan.ppn,
-    DEFAULT_DATA.pengaturan.contingency,
-    DEFAULT_DATA.pengaturan.kurs_usd_idr,
-    DEFAULT_DATA.pengaturan.catatan_kurs,
-    DEFAULT_DATA.hosting_terpilih ?? '',
-    DEFAULT_DATA.hosting_override ?? null,
-    now
-  );
+let seedPromise: Promise<void> | null = null;
+async function ensureSeeded(): Promise<void> {
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      const settings = await tableRequest<SettingsRow[]>('rab_settings', 'select=id& id=eq.1'.replace(' ', ''));
+      if (!settings.length) {
+        await tableRequest('rab_settings', 'on_conflict=id', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+          body: JSON.stringify([baselineSettings()])
+        });
+      }
+      await tableRequest('rab_items', 'on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify(baselineItems())
+      });
+    })().catch((error) => {
+      seedPromise = null;
+      throw error;
+    });
+  }
+  await seedPromise;
+}
 
-  const insertItem = db.prepare(`
-    INSERT INTO rab_items (
-      id, kode, status, kategori, item, keterangan, volume, satuan,
-      harga_satuan, kelompok, pola_biaya, basis_harga, sumber, url_sumber,
-      ppn, is_hosting, varian_terpilih, sort_order, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  DEFAULT_DATA.items.forEach((it, idx) => {
-    insertItem.run(
-      sanitizeItemId(it.id || it.kode),
-      it.kode,
-      it.status,
-      it.kategori,
-      it.item,
-      it.keterangan,
-      it.volume,
-      it.satuan,
-      it.harga_satuan,
-      it.kelompok,
-      it.pola_biaya,
-      it.basis_harga,
-      it.sumber,
-      it.url_sumber,
-      it.ppn,
-      it.is_hosting ? 1 : 0,
-      it.varian_terpilih ?? '',
-      idx,
-      now
-    );
+async function writeBaselineData(): Promise<void> {
+  await tableRequest('rab_items', 'id=not.is.null', { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  await tableRequest('rab_settings', 'id=eq.1', {
+    method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(baselineSettings())
+  });
+  await tableRequest('rab_items', 'on_conflict=id', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(baselineItems())
   });
 }
 
-function ensureSeeded(): void {
-  const row = db.prepare('SELECT id FROM rab_settings WHERE id = 1').get();
-  if (!row) {
-    runInTransaction(() => {
-      const check = db.prepare('SELECT id FROM rab_settings WHERE id = 1').get();
-      if (!check) {
-        writeBaselineData();
-      }
-    });
-  }
-}
-
-ensureSeeded();
-
-interface SettingsRow {
-  judul: string;
-  periode: string;
-  ppn: number;
-  contingency: number;
-  kurs_usd_idr: number;
-  catatan_kurs: string;
-  hosting_terpilih: string;
-  hosting_override: number | null;
-}
-
-interface ItemRow {
-  id: string;
-  kode: string;
-  status: string;
-  kategori: string;
-  item: string;
-  keterangan: string;
-  volume: number;
-  satuan: string;
-  harga_satuan: number;
-  kelompok: string;
-  pola_biaya: string;
-  basis_harga: string;
-  sumber: string;
-  url_sumber: string;
-  ppn: string;
-  is_hosting: number;
-  varian_terpilih: string;
-  sort_order: number;
-}
-
-export function getRabState(): RabState {
-  ensureSeeded();
-  const settings = db
-    .prepare(
-      `SELECT judul, periode, ppn, contingency, kurs_usd_idr, catatan_kurs,
-              hosting_terpilih, hosting_override
-       FROM rab_settings WHERE id = 1`
-    )
-    .get() as SettingsRow | undefined;
-
-  const rows = db
-    .prepare(
-      `SELECT id, kode, status, kategori, item, keterangan, volume, satuan,
-              harga_satuan, kelompok, pola_biaya, basis_harga, sumber, url_sumber,
-              ppn, is_hosting, varian_terpilih, sort_order
-       FROM rab_items ORDER BY sort_order ASC, rowid ASC`
-    )
-    .all() as unknown as ItemRow[];
-
+export async function getRabState(): Promise<RabState> {
+  await ensureSeeded();
+  const [settingsRows, rows] = await Promise.all([
+    tableRequest<SettingsRow[]>('rab_settings', 'select=*&id=eq.1&limit=1'),
+    tableRequest<ItemRow[]>('rab_items', 'select=*&order=sort_order.asc,id.asc')
+  ]);
+  const settings = settingsRows[0];
   const cloned = structuredClone(DEFAULT_DATA);
   if (settings) {
     cloned.meta.judul = settings.judul;
@@ -281,12 +158,8 @@ export function getRabState(): RabState {
     cloned.pengaturan.kurs_usd_idr = Number(settings.kurs_usd_idr);
     cloned.pengaturan.catatan_kurs = settings.catatan_kurs;
     cloned.hosting_terpilih = settings.hosting_terpilih;
-    cloned.hosting_override =
-      settings.hosting_override === null || settings.hosting_override === undefined
-        ? null
-        : Number(settings.hosting_override);
+    cloned.hosting_override = settings.hosting_override == null ? null : Number(settings.hosting_override);
   }
-
   cloned.items = rows.map((r) => {
     const opsiVarian = getVariantsForItem(r.kode, cloned.opsi_hosting);
     let varianTerpilih = r.varian_terpilih ?? '';
@@ -294,360 +167,177 @@ export function getRabState(): RabState {
     let itemKeterangan = r.keterangan;
     let itemSumber = r.sumber;
     let itemUrl = safeHttpUrl(r.url_sumber);
-
     if (r.kode === 'A2') {
-      varianTerpilih =
-        cloned.hosting_override !== null && cloned.hosting_override !== undefined
-          ? ''
-          : (cloned.hosting_terpilih || varianTerpilih);
-      const matchedHosting = cloned.opsi_hosting.find((h) => h.nama === cloned.hosting_terpilih);
-      if (matchedHosting) {
-        itemTitle =
-          cloned.hosting_override !== null && cloned.hosting_override !== undefined
-            ? `${matchedHosting.nama} (Custom)`
-            : matchedHosting.nama;
-        itemKeterangan = `${matchedHosting.jenis} — ${matchedHosting.spesifikasi}. ${matchedHosting.catatan}`;
-        itemSumber = matchedHosting.sumber;
-        itemUrl = safeHttpUrl(matchedHosting.sumber);
+      varianTerpilih = cloned.hosting_override != null ? '' : (cloned.hosting_terpilih || varianTerpilih);
+      const matched = cloned.opsi_hosting.find((h) => h.nama === cloned.hosting_terpilih);
+      if (matched) {
+        itemTitle = cloned.hosting_override != null ? `${matched.nama} (Custom)` : matched.nama;
+        itemKeterangan = `${matched.jenis} — ${matched.spesifikasi}. ${matched.catatan}`;
+        itemSumber = matched.sumber;
+        itemUrl = safeHttpUrl(matched.sumber);
       }
     } else if (varianTerpilih) {
-      const matchedVar = opsiVarian.find((v) => v.nama === varianTerpilih);
-      if (matchedVar?.item_title) {
-        itemTitle = matchedVar.item_title;
-      }
+      const matched = opsiVarian.find((v) => v.nama === varianTerpilih);
+      if (matched?.item_title) itemTitle = matched.item_title;
     }
-
     return {
-      id: r.id,
-      kode: r.kode,
-      status: normalizeStatus(r.status),
-      kategori: normalizeKategori(r.kategori),
-      item: itemTitle,
-      keterangan: itemKeterangan,
-      volume: Number(r.volume),
-      satuan: r.satuan,
-      harga_satuan: Number(r.harga_satuan),
-      kelompok: normalizeKelompok(r.kelompok),
-      pola_biaya: r.pola_biaya,
-      basis_harga: r.basis_harga,
-      sumber: itemSumber,
-      url_sumber: itemUrl,
-      ppn: normalizePpn(r.ppn),
-      is_hosting: Boolean(r.is_hosting),
-      varian_terpilih: varianTerpilih,
+      id: r.id, kode: r.kode, status: normalizeStatus(r.status), kategori: normalizeKategori(r.kategori),
+      item: itemTitle, keterangan: itemKeterangan, volume: Number(r.volume), satuan: r.satuan,
+      harga_satuan: Number(r.harga_satuan), kelompok: normalizeKelompok(r.kelompok),
+      pola_biaya: r.pola_biaya, basis_harga: r.basis_harga, sumber: itemSumber, url_sumber: itemUrl,
+      ppn: normalizePpn(r.ppn), is_hosting: Boolean(r.is_hosting), varian_terpilih: varianTerpilih,
       opsi_varian: opsiVarian
     };
   });
-
   return cloned;
 }
 
-export function updateSettings(input: {
-  ppn?: unknown;
-  contingency?: unknown;
-  kurs_usd_idr?: unknown;
-}): RabState {
-  const current = getRabState();
-  const nextPpn =
-    input.ppn !== undefined ? clampNum(input.ppn, 0, 1, current.pengaturan.ppn) : current.pengaturan.ppn;
-  const nextCont =
-    input.contingency !== undefined
-      ? clampNum(input.contingency, 0, 1, current.pengaturan.contingency)
-      : current.pengaturan.contingency;
-  const nextKurs =
-    input.kurs_usd_idr !== undefined
-      ? clampNum(input.kurs_usd_idr, 0, 1000000, current.pengaturan.kurs_usd_idr)
-      : current.pengaturan.kurs_usd_idr;
-
-  db.prepare(
-    `UPDATE rab_settings
-     SET ppn = ?, contingency = ?, kurs_usd_idr = ?, updated_at = ?
-     WHERE id = 1`
-  ).run(nextPpn, nextCont, nextKurs, new Date().toISOString());
-
+export async function updateSettings(input: { ppn?: unknown; contingency?: unknown; kurs_usd_idr?: unknown }): Promise<RabState> {
+  const current = await getRabState();
+  const next = {
+    ppn: input.ppn !== undefined ? clampNum(input.ppn, 0, 1, current.pengaturan.ppn) : current.pengaturan.ppn,
+    contingency: input.contingency !== undefined ? clampNum(input.contingency, 0, 1, current.pengaturan.contingency) : current.pengaturan.contingency,
+    kurs_usd_idr: input.kurs_usd_idr !== undefined ? clampNum(input.kurs_usd_idr, 0, 1000000, current.pengaturan.kurs_usd_idr) : current.pengaturan.kurs_usd_idr,
+    updated_at: new Date().toISOString()
+  };
+  await tableRequest('rab_settings', 'id=eq.1', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(next) });
   return getRabState();
 }
 
-export function updateHosting(input: {
-  hosting_terpilih?: unknown;
-  hosting_override?: unknown;
-  a2_harga_satuan?: unknown;
-}): RabState {
-  const current = getRabState();
-  const nextHosting =
-    input.hosting_terpilih !== undefined
-      ? clampStr(input.hosting_terpilih, 120, '')
-      : (current.hosting_terpilih ?? '');
-  const nextOverride =
-    input.hosting_override === null
-      ? null
-      : input.hosting_override !== undefined
-        ? clampNum(input.hosting_override, 0, 10000000000, 0)
-        : (current.hosting_override ?? null);
-
+export async function updateHosting(input: { hosting_terpilih?: unknown; hosting_override?: unknown; a2_harga_satuan?: unknown }): Promise<RabState> {
+  const current = await getRabState();
+  const nextHosting = input.hosting_terpilih !== undefined ? clampStr(input.hosting_terpilih, 120, '') : (current.hosting_terpilih ?? '');
+  const nextOverride = input.hosting_override === null ? null : input.hosting_override !== undefined
+    ? clampNum(input.hosting_override, 0, 10000000000, 0) : (current.hosting_override ?? null);
   const now = new Date().toISOString();
-  runInTransaction(() => {
-    db.prepare(
-      `UPDATE rab_settings
-       SET hosting_terpilih = ?, hosting_override = ?, updated_at = ?
-       WHERE id = 1`
-    ).run(nextHosting, nextOverride, now);
-
-    const nextA2Variant = nextOverride !== null ? '' : nextHosting;
-    const matchedHosting = current.opsi_hosting.find((h) => h.nama === nextHosting);
-
-    if (input.a2_harga_satuan !== undefined) {
-      const nextPrice = clampNum(input.a2_harga_satuan, 0, 100000000000, 0);
-      if (matchedHosting) {
-        const nextA2Title =
-          nextOverride !== null ? `${matchedHosting.nama} (Custom)` : matchedHosting.nama;
-        const nextA2Ket = `${matchedHosting.jenis} — ${matchedHosting.spesifikasi}. ${matchedHosting.catatan}`;
-        const nextA2Sumber = matchedHosting.sumber;
-        const nextA2Url = safeHttpUrl(matchedHosting.sumber);
-        db.prepare(
-          `UPDATE rab_items
-           SET item = ?, keterangan = ?, sumber = ?, url_sumber = ?, harga_satuan = ?, varian_terpilih = ?, updated_at = ?
-           WHERE kode = 'A2'`
-        ).run(nextA2Title, nextA2Ket, nextA2Sumber, nextA2Url, nextPrice, nextA2Variant, now);
-      } else {
-        db.prepare(
-          `UPDATE rab_items SET harga_satuan = ?, varian_terpilih = ?, updated_at = ? WHERE kode = 'A2'`
-        ).run(nextPrice, nextA2Variant, now);
-      }
-    } else if (matchedHosting) {
-      const nextA2Title =
-        nextOverride !== null ? `${matchedHosting.nama} (Custom)` : matchedHosting.nama;
-      const nextA2Ket = `${matchedHosting.jenis} — ${matchedHosting.spesifikasi}. ${matchedHosting.catatan}`;
-      const nextA2Sumber = matchedHosting.sumber;
-      const nextA2Url = safeHttpUrl(matchedHosting.sumber);
-      db.prepare(
-        `UPDATE rab_items
-         SET item = ?, keterangan = ?, sumber = ?, url_sumber = ?, varian_terpilih = ?, updated_at = ?
-         WHERE kode = 'A2'`
-      ).run(nextA2Title, nextA2Ket, nextA2Sumber, nextA2Url, nextA2Variant, now);
-    } else {
-      db.prepare(
-        `UPDATE rab_items SET varian_terpilih = ?, updated_at = ? WHERE kode = 'A2'`
-      ).run(nextA2Variant, now);
-    }
+  await tableRequest('rab_settings', 'id=eq.1', {
+    method: 'PATCH', headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ hosting_terpilih: nextHosting, hosting_override: nextOverride, updated_at: now })
   });
-
+  const variant = nextOverride !== null ? '' : nextHosting;
+  const matched = current.opsi_hosting.find((h) => h.nama === nextHosting);
+  const patch: Record<string, unknown> = { varian_terpilih: variant, updated_at: now };
+  if (input.a2_harga_satuan !== undefined) patch.harga_satuan = clampNum(input.a2_harga_satuan, 0, 100000000000, 0);
+  if (matched) {
+    patch.item = nextOverride !== null ? `${matched.nama} (Custom)` : matched.nama;
+    patch.keterangan = `${matched.jenis} — ${matched.spesifikasi}. ${matched.catatan}`;
+    patch.sumber = matched.sumber;
+    patch.url_sumber = safeHttpUrl(matched.sumber);
+  }
+  await tableRequest('rab_items', 'kode=eq.A2', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
   return getRabState();
 }
 
-export function createItem(input: Record<string, unknown>): RabState {
+export async function createItem(input: Record<string, unknown>): Promise<RabState> {
   const kode = clampStr(input.kode, 24, '');
   const item = clampStr(input.item, 200, '');
-  if (!kode || !item) {
-    throw new Error('Kode dan nama item wajib diisi.');
-  }
-
-  const id = sanitizeItemId(`${kode}_${Date.now().toString(36)}`);
-  const maxOrderRow = db
-    .prepare('SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM rab_items')
-    .get() as { max_order: number } | undefined;
-  const sortOrder = (maxOrderRow?.max_order ?? -1) + 1;
+  if (!kode || !item) throw new Error('Kode dan nama item wajib diisi.');
+  const current = await tableRequest<ItemRow[]>('rab_items', 'select=sort_order&order=sort_order.desc&limit=1');
   const now = new Date().toISOString();
-
-  db.prepare(`
-    INSERT INTO rab_items (
-      id, kode, status, kategori, item, keterangan, volume, satuan,
-      harga_satuan, kelompok, pola_biaya, basis_harga, sumber, url_sumber,
-      ppn, is_hosting, varian_terpilih, sort_order, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
-  `).run(
-    id,
-    kode,
-    normalizeStatus(input.status),
-    normalizeKategori(input.kategori),
-    item,
-    clampStr(input.keterangan, 1000, 'Item tambahan (input manual).'),
-    clampNum(input.volume, 0, 1000000000, 1),
-    clampStr(input.satuan, 40, 'paket'),
-    clampNum(input.harga_satuan, 0, 100000000000, 0),
-    normalizeKelompok(input.kelompok),
-    clampStr(input.pola_biaya, 60, 'Sekali bayar'),
-    clampStr(input.basis_harga, 80, 'Estimasi internal'),
-    clampStr(input.sumber, 500, 'Ditambahkan manual di dashboard.'),
-    safeHttpUrl(input.url_sumber),
-    normalizePpn(input.ppn),
-    clampStr(input.varian_terpilih, 120, ''),
-    sortOrder,
-    now
-  );
-
+  await tableRequest('rab_items', '', {
+    method: 'POST', headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify([{
+      id: sanitizeItemId(`${kode}_${Date.now().toString(36)}`), kode, status: normalizeStatus(input.status),
+      kategori: normalizeKategori(input.kategori), item, keterangan: clampStr(input.keterangan, 1000, 'Item tambahan (input manual).'),
+      volume: clampNum(input.volume, 0, 1000000000, 1), satuan: clampStr(input.satuan, 40, 'paket'),
+      harga_satuan: clampNum(input.harga_satuan, 0, 100000000000, 0), kelompok: normalizeKelompok(input.kelompok),
+      pola_biaya: clampStr(input.pola_biaya, 60, 'Sekali bayar'), basis_harga: clampStr(input.basis_harga, 80, 'Estimasi internal'),
+      sumber: clampStr(input.sumber, 500, 'Ditambahkan manual di dashboard.'), url_sumber: safeHttpUrl(input.url_sumber),
+      ppn: normalizePpn(input.ppn), is_hosting: Boolean(input.is_hosting),
+      varian_terpilih: clampStr(input.varian_terpilih, 120, ''), sort_order: (current[0]?.sort_order ?? -1) + 1, updated_at: now
+    }])
+  });
   return getRabState();
 }
 
-export function patchItem(
-  rawId: string,
-  patch: {
-    status?: unknown;
-    volume?: unknown;
-    harga_satuan?: unknown;
-    ppn?: unknown;
-    varian_terpilih?: unknown;
-  }
-): RabState | null {
+export async function patchItem(rawId: string, patch: { status?: unknown; volume?: unknown; harga_satuan?: unknown; ppn?: unknown; varian_terpilih?: unknown }): Promise<RabState | null> {
   const id = sanitizeItemId(rawId);
-  const existing = db
-    .prepare(
-      'SELECT id, kode, item, keterangan, sumber, url_sumber, status, volume, harga_satuan, ppn, varian_terpilih FROM rab_items WHERE id = ?'
-    )
-    .get(id) as
-    | {
-        id: string;
-        kode: string;
-        item: string;
-        keterangan: string;
-        sumber: string;
-        url_sumber: string;
-        status: string;
-        volume: number;
-        harga_satuan: number;
-        ppn: string;
-        varian_terpilih: string;
-      }
-    | undefined;
-
+  const rows = await tableRequest<ItemRow[]>('rab_items', `select=*&id=eq.${encodeURIComponent(id)}&limit=1`);
+  const existing = rows[0];
   if (!existing) return null;
-
   const nextStatus = patch.status !== undefined ? normalizeStatus(patch.status) : existing.status;
-  const nextVolume =
-    patch.volume !== undefined ? clampNum(patch.volume, 0, 1000000000, existing.volume) : existing.volume;
-  const nextHarga =
-    patch.harga_satuan !== undefined
-      ? clampNum(patch.harga_satuan, 0, 100000000000, existing.harga_satuan)
-      : existing.harga_satuan;
+  const nextVolume = patch.volume !== undefined ? clampNum(patch.volume, 0, 1000000000, existing.volume) : existing.volume;
+  const nextHarga = patch.harga_satuan !== undefined ? clampNum(patch.harga_satuan, 0, 100000000000, existing.harga_satuan) : existing.harga_satuan;
   const nextPpn = patch.ppn !== undefined ? normalizePpn(patch.ppn) : existing.ppn;
-  const nextVarian =
-    patch.varian_terpilih !== undefined
-      ? typeof patch.varian_terpilih === 'string'
-        ? patch.varian_terpilih.trim().slice(0, 120)
-        : ''
-      : existing.varian_terpilih;
-
-  let nextItemTitle = existing.item;
-  let nextKet = existing.keterangan;
-  let nextSumber = existing.sumber;
-  let nextUrl = existing.url_sumber;
-
+  const nextVarian = patch.varian_terpilih !== undefined ? (typeof patch.varian_terpilih === 'string' ? patch.varian_terpilih.trim().slice(0, 120) : '') : existing.varian_terpilih;
+  const update: Record<string, unknown> = {
+    status: nextStatus, volume: nextVolume, harga_satuan: nextHarga, ppn: nextPpn,
+    varian_terpilih: nextVarian, updated_at: new Date().toISOString()
+  };
   if (patch.varian_terpilih !== undefined && nextVarian) {
-    const variants = getVariantsForItem(existing.kode, DEFAULT_DATA.opsi_hosting);
-    const chosen = variants.find((v) => v.nama === nextVarian);
-    if (chosen) {
-      if (chosen.item_title) nextItemTitle = chosen.item_title;
-      if (existing.kode === 'A2') {
-        if (chosen.keterangan) nextKet = chosen.keterangan;
-        if (chosen.sumber) {
-          nextSumber = chosen.sumber;
-          nextUrl = safeHttpUrl(chosen.sumber);
-        }
-      }
+    const chosen = getVariantsForItem(existing.kode, DEFAULT_DATA.opsi_hosting).find((v) => v.nama === nextVarian);
+    if (chosen?.item_title) update.item = chosen.item_title;
+    if (existing.kode === 'A2' && chosen) {
+      if (chosen.keterangan) update.keterangan = chosen.keterangan;
+      if (chosen.sumber) { update.sumber = chosen.sumber; update.url_sumber = safeHttpUrl(chosen.sumber); }
     }
   }
-
-  const now = new Date().toISOString();
-  runInTransaction(() => {
-    db.prepare(
-      `UPDATE rab_items
-       SET item = ?, keterangan = ?, sumber = ?, url_sumber = ?, status = ?, volume = ?, harga_satuan = ?, ppn = ?, varian_terpilih = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(
-      nextItemTitle,
-      nextKet,
-      nextSumber,
-      nextUrl,
-      nextStatus,
-      nextVolume,
-      nextHarga,
-      nextPpn,
-      nextVarian,
-      now,
-      id
-    );
-
-    if (existing.kode === 'A2' && (patch.varian_terpilih !== undefined || patch.harga_satuan !== undefined)) {
-      if (nextVarian) {
-        db.prepare(
-          `UPDATE rab_settings SET hosting_terpilih = ?, hosting_override = NULL, updated_at = ? WHERE id = 1`
-        ).run(nextVarian, now);
-      } else if (patch.harga_satuan !== undefined) {
-        db.prepare(
-          `UPDATE rab_settings SET hosting_override = ?, updated_at = ? WHERE id = 1`
-        ).run(nextHarga, now);
-      }
-    }
+  await tableRequest('rab_items', `id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(update)
   });
-
+  if (existing.kode === 'A2' && (patch.varian_terpilih !== undefined || patch.harga_satuan !== undefined)) {
+    const settingsPatch = patch.varian_terpilih !== undefined && nextVarian
+      ? { hosting_terpilih: nextVarian, hosting_override: null, updated_at: new Date().toISOString() }
+      : patch.harga_satuan !== undefined ? { hosting_override: nextHarga, updated_at: new Date().toISOString() } : null;
+    if (settingsPatch) await tableRequest('rab_settings', 'id=eq.1', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(settingsPatch) });
+  }
   return getRabState();
 }
 
-export function deleteItem(rawId: string): { deleted: boolean; state: RabState } {
+export async function deleteItem(rawId: string): Promise<{ deleted: boolean; state: RabState }> {
   const id = sanitizeItemId(rawId);
-  const result = db.prepare('DELETE FROM rab_items WHERE id = ?').run(id);
-  return { deleted: result.changes > 0, state: getRabState() };
+  const rows = await tableRequest<ItemRow[]>('rab_items', `select=id&id=eq.${encodeURIComponent(id)}`);
+  if (rows.length) await tableRequest('rab_items', `id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  return { deleted: rows.length > 0, state: await getRabState() };
 }
 
-export function resetToBaseline(): RabState {
-  runInTransaction(() => {
-    writeBaselineData();
-  });
+export async function resetToBaseline(): Promise<RabState> {
+  await writeBaselineData();
   return getRabState();
 }
 
-export function getAuthStatusInfo(): { claimed: boolean; envManaged: boolean } {
-  const envPass = process.env.ADMIN_PASSCODE?.trim();
-  if (envPass) {
-    return { claimed: true, envManaged: true };
-  }
-  const row = db.prepare('SELECT id FROM app_auth WHERE id = 1').get();
-  return { claimed: Boolean(row), envManaged: false };
+export async function getAuthStatusInfo(): Promise<{ claimed: boolean; envManaged: boolean }> {
+  if (process.env.ADMIN_PASSCODE?.trim()) return { claimed: true, envManaged: true };
+  await ensureSeeded();
+  const rows = await tableRequest<{ id: number }[]>('app_auth', 'select=id&id=eq.1&limit=1');
+  return { claimed: rows.length > 0, envManaged: false };
 }
 
-export function claimInitialPasscode(passcode: string): boolean {
-  if (process.env.ADMIN_PASSCODE?.trim()) {
-    return false;
-  }
+export async function claimInitialPasscode(passcode: string): Promise<boolean> {
+  if (process.env.ADMIN_PASSCODE?.trim()) return false;
+  await ensureSeeded();
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(passcode, salt, 64).toString('hex');
-  const now = new Date().toISOString();
-
-  let inserted = false;
-  runInTransaction(() => {
-    const existing = db.prepare('SELECT id FROM app_auth WHERE id = 1').get();
-    if (!existing) {
-      db.prepare(
-        'INSERT INTO app_auth (id, passcode_salt, passcode_hash, created_at) VALUES (1, ?, ?, ?)'
-      ).run(salt, hash, now);
-      inserted = true;
-    }
+  const rows = await tableRequest<{ id: number }[]>('app_auth', 'select=id&id=eq.1&limit=1');
+  if (rows.length) return false;
+  await tableRequest('app_auth', 'on_conflict=id', {
+    method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify([{ id: 1, passcode_salt: salt, passcode_hash: hash, created_at: new Date().toISOString() }])
   });
-  return inserted;
+  const check = await tableRequest<{ id: number }[]>('app_auth', 'select=id&id=eq.1&limit=1');
+  return check.length > 0;
 }
 
-export function verifyPasscode(passcode: string): boolean {
+export async function verifyPasscode(passcode: string): Promise<boolean> {
   const envPass = process.env.ADMIN_PASSCODE?.trim();
   if (envPass) {
-    const expectedDigest = crypto.createHash('sha256').update(envPass).digest();
-    const actualDigest = crypto.createHash('sha256').update(passcode).digest();
-    return crypto.timingSafeEqual(expectedDigest, actualDigest);
+    const expected = crypto.createHash('sha256').update(envPass).digest();
+    const actual = crypto.createHash('sha256').update(passcode).digest();
+    return crypto.timingSafeEqual(expected, actual);
   }
-
-  const row = db
-    .prepare('SELECT passcode_salt, passcode_hash FROM app_auth WHERE id = 1')
-    .get() as { passcode_salt: string; passcode_hash: string } | undefined;
+  await ensureSeeded();
+  const rows = await tableRequest<{ passcode_salt: string; passcode_hash: string }[]>('app_auth', 'select=passcode_salt,passcode_hash&id=eq.1&limit=1');
+  const row = rows[0];
   if (!row) return false;
-
   const candidate = crypto.scryptSync(passcode, row.passcode_salt, 64);
   const stored = Buffer.from(row.passcode_hash, 'hex');
-  if (candidate.length !== stored.length) return false;
-  return crypto.timingSafeEqual(candidate, stored);
+  return candidate.length === stored.length && crypto.timingSafeEqual(candidate, stored);
 }
 
-export function getDbInfo(): { dbPath: string; itemsCount: number } {
-  const row = db.prepare('SELECT COUNT(*) AS cnt FROM rab_items').get() as { cnt: number };
-  return { dbPath: DB_PATH, itemsCount: Number(row?.cnt ?? 0) };
+export async function getDbInfo(): Promise<{ dbPath: string; itemsCount: number }> {
+  await ensureSeeded();
+  const rows = await tableRequest<{ id: string }[]>('rab_items', 'select=id');
+  return { dbPath: 'supabase-postgres', itemsCount: rows.length };
 }
 
 export type { RabItem };

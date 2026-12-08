@@ -1,42 +1,58 @@
 # RAB RewangOS 2027
 
-Aplikasi dashboard untuk menyusun Rencana Anggaran Biaya (RAB) RewangOS periode Januari–Desember 2027, dengan API dan penyimpanan SQLite.
+Aplikasi dashboard untuk menyusun Rencana Anggaran Biaya (RAB) RewangOS periode Januari–Desember 2027.
 
-**Status: DRAF — belum disetujui founder.** Item inti Aktif hanya sebagai baseline perhitungan, bukan persetujuan belanja.
+**Database produksi: Supabase PostgreSQL.** API server menggunakan Supabase REST dari sisi server; kredensial service role tidak pernah dikirim ke browser. SQLite lokal dan fallback database in-memory sudah tidak digunakan oleh runtime aplikasi.
 
-## Cara menjalankan
+## Menyiapkan Supabase
 
-Gunakan Node.js 22 dan install dependensi dengan `npm install` atau `bun install`. Jalankan `npm run dev` untuk mode pengembangan. Untuk produksi, jalankan `npm run build`, lalu `npm start` dengan konfigurasi environment dan database SQLite yang sesuai. Aplikasi memakai API server; membuka `index.html` langsung sebagai file statis tidak menyediakan fungsi autentikasi maupun persistensi SQLite.
+1. Buat project di [Supabase](https://supabase.com/dashboard).
+2. Buka **SQL Editor** pada project tersebut.
+3. Jalankan seluruh isi `supabase/migrations/0001_initial_schema.sql`.
+4. Buka **Project Settings → API** dan salin Project URL serta secret/service-role key.
+5. Tambahkan environment variables berikut di Vercel dan environment lokal:
 
-## Yang bisa dilakukan
+| Variable | Keterangan |
+|---|---|
+| `SUPABASE_URL` | Project URL, format `https://<project-ref>.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret/service-role key, server-side only |
+| `ADMIN_PASSCODE` | Passcode admin yang kuat |
+| `SESSION_SECRET` | Secret acak stabil untuk menandatangani sesi |
 
-- Melihat ringkasan: subtotal inti aktif, PPN, contingency, TOTAL RAB INTI, total opsional aktif, dan total inti + opsional aktif.
-- Mengaktifkan / menonaktifkan item, mengedit volume & harga satuan, dan mengubah tanda PPN per item — total dihitung ulang otomatis.
-- Memilih provider hosting (9 opsi) untuk item A2, dengan override harga manual.
-- Mengubah pengaturan PPN (11%), contingency (10%), dan kurs (Rp18.400/USD). Mengubah kurs **tidak** mengubah otomatis harga satuan yang sudah dikonversi ke Rupiah — sesuai model Excel.
-- Filter berdasarkan kategori / kelompok, cari item, tambah & hapus item.
-- Export CSV & JSON, dan reset ke data Excel awal.
-- Perubahan disimpan melalui API ke database SQLite setelah mode edit dibuka. Mode baca tetap mendukung simulasi lokal yang tidak dipersistenkan.
+Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY` dalam variable berawalan `VITE_`, kode frontend, commit, atau screenshot. RLS aktif pada tabel dan tidak ada policy untuk akses anon/authenticated. Server memakai service-role key untuk operasi database.
 
-## Baseline (terverifikasi sama dengan Excel)
+6. Di Vercel, set variable untuk **Production**, **Preview**, dan **Development** sesuai kebutuhan.
+7. Redeploy setelah migration dan environment variables siap.
+
+Saat aplikasi pertama kali terhubung, API akan menginisialisasi baseline RAB 24 item secara idempotent. Perubahan selanjutnya disimpan ke Supabase PostgreSQL dan bertahan melewati cold starts serta deployment Vercel.
+
+## Lokal
+
+Gunakan Node.js 22 dan install dependensi dengan `npm install` atau `bun install`. Salin `.env.example` menjadi `.env`, isi kredensial Supabase, lalu jalankan `npm run dev`. Jalankan `npm run build` untuk build produksi.
+
+## Fitur yang tersedia
+
+- Ringkasan subtotal inti aktif, PPN, contingency, TOTAL RAB INTI, total opsional aktif, dan total inti + opsional aktif.
+- Mengaktifkan / menonaktifkan item, mengedit volume & harga satuan, dan mengubah PPN per item.
+- Memilih provider hosting dan override harga manual.
+- Mengubah pengaturan PPN, contingency, dan kurs.
+- Filter kategori / kelompok, pencarian, tambah & hapus item.
+- Export CSV & JSON, dan reset ke baseline.
+- API server dengan passcode admin dan bearer session.
+
+## Baseline
 
 | Ukuran | Nilai |
-|---|---|
+|---|---:|
 | Subtotal inti aktif | Rp78.832.780 |
-| PPN (hanya item bertanda Ya) | Rp1.089 |
-| Contingency 10% × (subtotal + PPN) | Rp7.883.387 |
+| PPN | Rp1.089 |
+| Contingency | Rp7.883.387 |
 | **TOTAL RAB INTI** | **Rp86.717.256** |
 | Item aktif / nonaktif | 17 / 7 |
 | Total opsional aktif | Rp0 |
 
-Rumus: PPN hanya pada item bertanda Ya; contingency = 10% × (subtotal inti + PPN inti); item opsional tidak masuk TOTAL RAB INTI dan tidak ikut contingency.
+## Catatan migrasi
 
-## Data
+Deployment Vercel sebelumnya menggunakan SQLite dengan fallback in-memory. Data yang tersimpan hanya pada instance serverless yang hangat tidak dapat dipulihkan secara andal. Migrasi ini memulai penyimpanan persisten Supabase dari baseline 24 item; perubahan lama yang tidak pernah tersimpan ke database persisten tidak bisa direkonstruksi otomatis.
 
-- `index.html` — struktur antarmuka dan sistem desain SaaS Light.
-- `src/main.ts` — interaksi UI, kalkulasi, autentikasi, dan integrasi API.
-- `src/server/` dan `api/` — API serta penyimpanan SQLite.
-- `docs/REWANGOS-2027-UI-REDESIGN.md` — keputusan desain, batas kompatibilitas, dan checklist regresi.
-- `data/rab.json` — data mentah: 24 item (A1–E6), 9 opsi hosting, pengaturan, catatan & sumber — supaya repo ini bisa diaudit.
-
-Sumber data: `RAB_RewangOS_2027_interaktif__2.xlsx` (file RAB RewangOS 2027). Harga referensi dicek 7 Desember 2026; harga, promo, pajak, region, serta add-on dapat berubah — buka tautan sumber sebelum pembelian.
+Schema tahap ini mempertahankan satu dokumen RAB aktif agar tidak mengubah kontrak UI saat ini. Fondasi multi-dokumen tetap menjadi tahap implementasi berikutnya sesuai blueprint RewangOS 2.0.
