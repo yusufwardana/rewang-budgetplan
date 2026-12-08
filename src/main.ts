@@ -224,12 +224,8 @@ async function saveDraft(): Promise<void> {
   isSaving = true; updateAuthUI();
   try {
     isFlushingMutations = true;
-    while (pendingMutations.length) {
-      const next = pendingMutations[0];
-      await apiRequest<RabState>(next.url, next.options);
-      pendingMutations.shift();
-    }
-    if (!pendingMutations.length) enqueueDraftDiff();
+    pendingMutations.length = 0;
+    enqueueDraftDiff();
     while (pendingMutations.length) {
       const next = pendingMutations[0];
       await apiRequest<RabState>(next.url, next.options);
