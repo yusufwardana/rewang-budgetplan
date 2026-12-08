@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response, type RequestHa
 import {
   claimInitialPasscode, createItem, deleteItem, getAuthStatusInfo, getDbInfo, getRabState,
   patchItem, resetToBaseline, updateHosting, updateSettings, verifyPasscode
-} from './db';
+} from './db.js';
 
 const SESSION_SECRET = process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
