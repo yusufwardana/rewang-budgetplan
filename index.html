@@ -893,6 +893,12 @@ details summary {
   margin-top: 12px;
 }
 
+.cat-active-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
 /* Inputs & Buttons */
 button, .btn {
   display: inline-flex;
@@ -1645,6 +1651,38 @@ footer {
             </table>
           </div>
           <div class="muted-note" id="cat-summary-note" style="margin-top:12px"></div>
+
+          <div class="cat-active-section" aria-label="Daftar item aktif">
+            <div class="card-head">
+              <h2>Daftar Item Aktif</h2>
+              <span class="badge-meta" id="cat-active-count-badge">0 item aktif</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Item</th>
+                    <th>Kategori</th>
+                    <th class="num">Vol</th>
+                    <th>Satuan</th>
+                    <th class="num">Harga Satuan</th>
+                    <th class="num">PPN</th>
+                    <th class="num">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody id="cat-active-tbody"></tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="6" style="text-align:right">Total seluruh item aktif (sebelum contingency)</td>
+                    <td class="num" id="cat-active-foot-ppn">—</td>
+                    <td class="num" id="cat-active-foot-total">—</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div class="muted-note" id="cat-active-empty" style="margin-top:10px"></div>
+          </div>
         </div>
       </div>
 

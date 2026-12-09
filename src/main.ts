@@ -414,6 +414,39 @@ function renderCategoryTable(c: ReturnType<typeof calc>): void {
   el('cat-foot-total').textContent = fmtRp(categoryTotal);
   el('cat-foot-pct').textContent = categoryTotal > 0 ? '100.0%' : '0.0%';
   el('cat-summary-note').textContent = `Contingency (${(state.pengaturan.contingency * 100).toFixed(0)}% × (inti + PPN inti)): ${fmtRp(c.cont)} · Total RAB Inti: ${fmtRp(c.total)} · Total Inti + Opsional: ${fmtRp(c.grand)}.`;
+
+  const activeItems = state.items
+    .filter((it) => it.status === 'Aktif')
+    .sort((a, b) => CATEGORIES.indexOf(a.kategori) - CATEGORIES.indexOf(b.kategori));
+
+  el('cat-active-count-badge').textContent = `${activeItems.length} item aktif`;
+  el('cat-active-tbody').innerHTML = activeItems
+    .map((it) => {
+      const amt = rowAmt(it);
+      const itemPpn = it.ppn === 'Ya' ? Math.round(amt * state.pengaturan.ppn) : 0;
+      const matchedVariant = it.opsi_varian?.find((v) => v.nama === it.varian_terpilih);
+      const variantLabel =
+        matchedVariant && !matchedVariant.item_title
+          ? ` <span class="variant-tag">${esc(matchedVariant.nama)}</span>`
+          : '';
+      return `<tr>
+        <td><span class="row-code">${esc(it.kode)}</span><div class="row-sub">${esc(it.kelompok)}</div></td>
+        <td><div style="font-weight:700">${esc(it.item)}${variantLabel}</div><div class="row-sub">${esc(it.pola_biaya)} · ${esc(it.basis_harga)}</div></td>
+        <td>${esc(it.kategori)}</td>
+        <td class="num">${it.volume}</td>
+        <td>${esc(it.satuan)}</td>
+        <td class="num">${fmtRp(it.harga_satuan)}</td>
+        <td class="num">${it.ppn === 'Ya' ? fmtRp(itemPpn) : '—'}</td>
+        <td class="num"><span class="amount-chip">${fmtRp(amt)}</span></td>
+      </tr>`;
+    })
+    .join('');
+  el('cat-active-foot-ppn').textContent = fmtRp(totalPpn);
+  el('cat-active-foot-total').textContent = fmtRp(categoryTotal);
+  el('cat-active-empty').textContent =
+    activeItems.length > 0
+      ? `Menampilkan ${activeItems.length} item berstatus Aktif dari total ${state.items.length} item.`
+      : 'Belum ada item yang berstatus Aktif.';
 }
 
 const DONUT_COLORS = ['#0e947c', '#e5532d', '#8c44e8', '#3b82f6', '#d97706'] as const;
