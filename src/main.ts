@@ -1306,10 +1306,27 @@ el('btn-invoice').addEventListener('click', () => {
 <tbody>${rows}</tbody></table>
 <div class="totals">
   <div><span>Subtotal</span><span>${fmtRp(subtotal)}</span></div>
-  <div><span>Diskon</span><span contenteditable="true">-</span></div>
+  <div><span>Diskon</span><span>Rp <span class="amt" contenteditable="true" data-kurang>0</span></span></div>
   <div><span>Pajak</span><span>${pajak ? fmtRp(pajak) : '-'}</span></div>
-  <div class="grand"><span>TOTAL</span><span>${fmtRp(total)}</span></div>
+  <div><span><b>TOTAL</b></span><span><b>${fmtRp(total)}</b></span></div>
+  <div><span>Sudah terbayar</span><span>Rp <span class="amt" contenteditable="true" data-kurang>0</span></span></div>
+  <div><span>DP</span><span>Rp <span class="amt" contenteditable="true" data-kurang>0</span></span></div>
+  <div class="grand"><span>SISA TAGIHAN</span><span id="sisa">${fmtRp(total)}</span></div>
 </div>
+<script>
+  var totalTagihan = ${total};
+  function angka(el){ return parseInt(String(el.textContent).replace(/[^0-9]/g,''),10) || 0; }
+  function hitungSisa(){
+    var kurang = 0;
+    document.querySelectorAll('[data-kurang]').forEach(function(el){ kurang += angka(el); });
+    var sisa = totalTagihan - kurang;
+    document.getElementById('sisa').textContent = 'Rp' + sisa.toLocaleString('id-ID') + (sisa <= 0 ? ' (LUNAS)' : '');
+  }
+  document.querySelectorAll('[data-kurang]').forEach(function(el){
+    el.addEventListener('input', hitungSisa);
+    el.addEventListener('blur', function(){ el.textContent = angka(el).toLocaleString('id-ID'); hitungSisa(); });
+  });
+</script>
 <div class="pay">
   <h3>PEMBAYARAN</h3>
   Bank / E-Wallet : BANK MANDIRI<br>
