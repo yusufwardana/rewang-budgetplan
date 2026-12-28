@@ -1231,6 +1231,96 @@ el('btn-json').addEventListener('click', () => {
   download('rab-rewangos-2027.json', JSON.stringify(state, null, 2), 'application/json');
 });
 
+// Generate invoice CosmicLabs Media dari item yang terceklist (status Aktif),
+// mengikuti template invoice resmi. Hasilnya jendela cetak: simpan sebagai PDF
+// lewat dialog print browser. Nama tertagih dan nomor invoice bisa diubah
+// langsung di jendela invoice sebelum dicetak.
+el('btn-invoice').addEventListener('click', () => {
+  const aktif = state.items.filter((it) => it.status === 'Aktif');
+  if (!aktif.length) {
+    showSavedMessage('Belum ada item terceklist. Aktifkan item dulu, lalu generate invoice.', true);
+    return;
+  }
+  const subtotal = aktif.reduce((sum, it) => sum + rowAmt(it), 0);
+  const pajak = aktif.reduce(
+    (sum, it) => sum + (it.ppn === 'Ya' ? Math.round(rowAmt(it) * state.pengaturan.ppn) : 0),
+    0
+  );
+  const total = subtotal + pajak;
+  const now = new Date();
+  const bulanRomawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][now.getMonth()];
+  const nomor = `INV/CML/${bulanRomawi}/${now.getFullYear()}/003`;
+  const rows = aktif
+    .map(
+      (it) => `<tr>
+        <td>${esc(it.item)}${it.kode === 'B1' ? ' — develop backend dan frontend' : ''}<div class="kat">${esc(it.kategori)}</div></td>
+        <td class="c">${esc(it.volume)} ${esc(it.satuan)}</td>
+        <td class="r">${fmtRp(it.harga_satuan)}</td>
+        <td class="r">${fmtRp(rowAmt(it))}</td>
+      </tr>`
+    )
+    .join('');
+  const win = window.open('', '_blank');
+  if (!win) {
+    showSavedMessage('Popup diblokir browser. Izinkan popup untuk generate invoice.', true);
+    return;
+  }
+  win.document.write(`<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Invoice ${esc(nomor)} — CosmicLabs Media</title>
+<style>
+  *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;color:#0a1f33;margin:40px auto;max-width:800px;padding:0 24px}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #f2b705;padding-bottom:14px}
+  .logo{font-size:28px;font-weight:900;letter-spacing:.5px}.logo span{color:#f2b705}
+  .tag{font-size:11px;letter-spacing:2px;margin-top:2px}
+  .inv{text-align:right}.inv h1{margin:0;font-size:34px;letter-spacing:1px}
+  .inv div{color:#6b7a8d;font-size:13px}
+  .boxes{display:flex;border:1px solid #dbe3ec;background:#f4f7fb;margin:18px 0}
+  .box{flex:1;padding:14px 16px;font-size:14px;line-height:1.5}.box+.box{border-left:1px solid #dbe3ec}
+  .box b{font-size:16px}.kepada{color:#6b7a8d;font-weight:700;letter-spacing:1px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{background:#0a1f33;color:#8fa3ba;text-align:left;padding:10px 12px;font-size:12px;letter-spacing:1px}
+  td{padding:12px;border-bottom:1px solid #dbe3ec;vertical-align:top}
+  .kat{color:#6b7a8d;font-size:12px;margin-top:2px}.c{text-align:center}.r{text-align:right;white-space:nowrap}
+  .totals{margin-left:auto;width:320px;margin-top:16px;font-size:15px}
+  .totals div{display:flex;justify-content:space-between;padding:5px 0}
+  .totals .grand{border-top:2px solid #f2b705;margin-top:6px;padding-top:10px;font-size:20px;font-weight:900}
+  .pay{margin-top:36px;font-size:14px;line-height:1.6}
+  .pay h3{color:#6b7a8d;letter-spacing:1px;margin:0 0 8px}
+  .note{color:#6b7a8d;font-size:12px;margin-top:8px}
+  .foot{border-top:1px solid #dbe3ec;margin-top:40px;padding-top:10px;text-align:center;color:#6b7a8d;font-size:12px}
+  [contenteditable]{outline:none;border-bottom:1px dashed #f2b705}
+  .toolbar{margin-bottom:20px}.toolbar button{background:#0a1f33;color:#fff;border:0;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
+  @media print{.toolbar{display:none}body{margin:0}[contenteditable]{border-bottom:0}}
+</style></head><body>
+<div class="toolbar"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
+<div class="head">
+  <div><div class="logo">COSMICLABS <span>MEDIA</span></div><div class="tag">TECHNOLOGY • CREATIVE • DIGITAL MEDIA</div></div>
+  <div class="inv"><h1>INVOICE</h1><div contenteditable="true">${esc(nomor)}</div></div>
+</div>
+<div class="boxes">
+  <div class="box"><b>CosmicLabs Media</b><br>JL KENARI 02 PLOSO MLOPOHARJO WURYANTORO, WONOGIRI<br>083871374743<br>dev@cosmiclabs.web.id</div>
+  <div class="box"><span class="kepada">KEPADA :</span><br><b contenteditable="true">Rosi Dewi Santoso</b></div>
+</div>
+<table><thead><tr><th>DESKRIPSI</th><th style="text-align:center">QTY</th><th style="text-align:right">HARGA</th><th style="text-align:right">JUMLAH</th></tr></thead>
+<tbody>${rows}</tbody></table>
+<div class="totals">
+  <div><span>Subtotal</span><span>${fmtRp(subtotal)}</span></div>
+  <div><span>Diskon</span><span contenteditable="true">-</span></div>
+  <div><span>Pajak</span><span>${pajak ? fmtRp(pajak) : '-'}</span></div>
+  <div class="grand"><span>TOTAL</span><span>${fmtRp(total)}</span></div>
+</div>
+<div class="pay">
+  <h3>PEMBAYARAN</h3>
+  Bank / E-Wallet : BANK MANDIRI<br>
+  No. Rekening : <b>1380012618992</b>
+  <div class="note">Catatan: Mohon cantumkan nomor invoice pada berita transfer.<br>Terima kasih atas kepercayaan Anda</div>
+</div>
+<div class="foot">CosmicLabs Media • Technology • Creative • Digital Media</div>
+</body></html>`);
+  win.document.close();
+});
+
 el('btn-reset').addEventListener('click', () => {
   if (authStatus.supabaseConfigured !== false && !requireUnlocked()) return;
   const btn = el<HTMLButtonElement>('btn-reset');
