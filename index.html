@@ -277,6 +277,17 @@ h1, h2, h3 {
   gap: 8px;
 }
 
+.invoice-inputs {
+  display: grid;
+  gap: 6px;
+}
+
+.invoice-inputs label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #aeb9c6;
+}
+
 .sidebar-actions button {
   width: 100%;
   min-height: 38px;
@@ -1443,6 +1454,12 @@ footer {
         <div class="export-row">
           <button type="button" class="btn-ghost-rail" id="btn-csv">CSV</button>
           <button type="button" class="btn-ghost-rail" id="btn-json">JSON</button>
+        </div>
+        <div class="invoice-inputs">
+          <label for="inv-terbayar">Sudah terbayar (Rp)</label>
+          <input type="number" id="inv-terbayar" min="0" step="any" value="0">
+          <label for="inv-dp">DP (Rp)</label>
+          <input type="number" id="inv-dp" min="0" step="any" value="0">
         </div>
         <button type="button" class="btn-primary" id="btn-invoice">Generate Invoice</button>
       </div>

@@ -1247,6 +1247,8 @@ el('btn-invoice').addEventListener('click', () => {
     0
   );
   const total = subtotal + pajak;
+  const sudahTerbayar = Math.max(0, Number(el<HTMLInputElement>('inv-terbayar').value) || 0);
+  const dp = Math.max(0, Number(el<HTMLInputElement>('inv-dp').value) || 0);
   const now = new Date();
   const bulanRomawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][now.getMonth()];
   const nomor = `INV/CML/${bulanRomawi}/${now.getFullYear()}/003`;
@@ -1290,8 +1292,9 @@ el('btn-invoice').addEventListener('click', () => {
   .note{color:#6b7a8d;font-size:12px;margin-top:8px}
   .foot{border-top:1px solid #dbe3ec;margin-top:40px;padding-top:10px;text-align:center;color:#6b7a8d;font-size:12px}
   [contenteditable]{outline:none;border-bottom:1px dashed #f2b705}
+  input.amt{width:130px;text-align:right;font:inherit;border:1px solid #dbe3ec;border-radius:6px;padding:4px 8px}
   .toolbar{margin-bottom:20px}.toolbar button{background:#0a1f33;color:#fff;border:0;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
-  @media print{.toolbar{display:none}body{margin:0}[contenteditable]{border-bottom:0}}
+  @media print{.toolbar{display:none}body{margin:0}[contenteditable]{border-bottom:0}input.amt{border:0;padding:0;-moz-appearance:textfield}input.amt::-webkit-outer-spin-button,input.amt::-webkit-inner-spin-button{-webkit-appearance:none}}
 </style></head><body>
 <div class="toolbar"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
 <div class="head">
@@ -1306,16 +1309,16 @@ el('btn-invoice').addEventListener('click', () => {
 <tbody>${rows}</tbody></table>
 <div class="totals">
   <div><span>Subtotal</span><span>${fmtRp(subtotal)}</span></div>
-  <div><span>Diskon</span><span>Rp <span class="amt" contenteditable="true" data-kurang>0</span></span></div>
+  <div><span>Diskon</span><span>Rp <input class="amt" type="number" min="0" value="0" data-kurang></span></div>
   <div><span>Pajak</span><span>${pajak ? fmtRp(pajak) : '-'}</span></div>
   <div><span><b>TOTAL</b></span><span><b>${fmtRp(total)}</b></span></div>
-  <div><span>Sudah terbayar</span><span>Rp <span class="amt" contenteditable="true" data-kurang>0</span></span></div>
-  <div><span>DP</span><span>Rp <span class="amt" contenteditable="true" data-kurang>0</span></span></div>
-  <div class="grand"><span>SISA TAGIHAN</span><span id="sisa">${fmtRp(total)}</span></div>
+  <div><span>Sudah terbayar</span><span>Rp <input class="amt" type="number" min="0" value="${sudahTerbayar}" data-kurang></span></div>
+  <div><span>DP</span><span>Rp <input class="amt" type="number" min="0" value="${dp}" data-kurang></span></div>
+  <div class="grand"><span>SISA TAGIHAN</span><span id="sisa">${fmtRp(total - sudahTerbayar - dp)}</span></div>
 </div>
 <script>
   var totalTagihan = ${total};
-  function angka(el){ return parseInt(String(el.textContent).replace(/[^0-9]/g,''),10) || 0; }
+  function angka(el){ return parseInt(String(el.value).replace(/[^0-9]/g,''),10) || 0; }
   function hitungSisa(){
     var kurang = 0;
     document.querySelectorAll('[data-kurang]').forEach(function(el){ kurang += angka(el); });
@@ -1324,7 +1327,6 @@ el('btn-invoice').addEventListener('click', () => {
   }
   document.querySelectorAll('[data-kurang]').forEach(function(el){
     el.addEventListener('input', hitungSisa);
-    el.addEventListener('blur', function(){ el.textContent = angka(el).toLocaleString('id-ID'); hitungSisa(); });
   });
 </script>
 <div class="pay">
