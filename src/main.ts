@@ -1231,6 +1231,39 @@ el('btn-json').addEventListener('click', () => {
   download('rab-rewangos-2027.json', JSON.stringify(state, null, 2), 'application/json');
 });
 
+// Input Sudah terbayar dan DP disimpan di browser ini (localStorage),
+// supaya tidak hilang saat dashboard di-refresh sebelum invoice dicetak.
+const INVOICE_INPUT_KEY = 'rab-invoice-input-v1';
+function restoreInvoiceInputs(): void {
+  try {
+    const raw = localStorage.getItem(INVOICE_INPUT_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as { terbayar?: unknown; dp?: unknown };
+    const terbayar = Math.max(0, Number(saved.terbayar) || 0);
+    const dp = Math.max(0, Number(saved.dp) || 0);
+    el<HTMLInputElement>('inv-terbayar').value = String(terbayar);
+    el<HTMLInputElement>('inv-dp').value = String(dp);
+  } catch {
+    // localStorage tidak tersedia: input tetap bisa dipakai tanpa penyimpanan.
+  }
+}
+function saveInvoiceInputs(): void {
+  try {
+    localStorage.setItem(
+      INVOICE_INPUT_KEY,
+      JSON.stringify({
+        terbayar: Math.max(0, Number(el<HTMLInputElement>('inv-terbayar').value) || 0),
+        dp: Math.max(0, Number(el<HTMLInputElement>('inv-dp').value) || 0)
+      })
+    );
+  } catch {
+    // Abaikan: penyimpanan lokal bersifat bantuan, bukan syarat generate.
+  }
+}
+restoreInvoiceInputs();
+el('inv-terbayar').addEventListener('input', saveInvoiceInputs);
+el('inv-dp').addEventListener('input', saveInvoiceInputs);
+
 // Generate invoice CosmicLabs Media dari item yang terceklist (status Aktif),
 // mengikuti template invoice resmi. Hasilnya jendela cetak: simpan sebagai PDF
 // lewat dialog print browser. Nama tertagih dan nomor invoice bisa diubah
